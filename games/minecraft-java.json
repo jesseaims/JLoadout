@@ -1,7 +1,7 @@
 {
   "id": "minecraft-java",
   "name": "Minecraft Java Edition",
-  "verified": false,
+  "verified": true,
   "process": ["javaw.exe"],
   "detect": [
     { "root": "appdata", "path": ".minecraft/options.txt" },
