@@ -1,0 +1,20 @@
+# Node / Vite / TypeScript
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+coverage/
+
+# Rust / Tauri
+target/
+src-tauri/target/
+src-tauri/gen/
+
+# Installer and local build artifacts
+*.msi
+*.exe
+
+# Local data, snapshots and secrets
+*.jloadout
+.env
+*.dpapi
