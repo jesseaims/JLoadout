@@ -111,7 +111,7 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 ### Flusso del ripristino
 1. Il gioco non deve essere in esecuzione (nomi dei processi della definizione).
 2. Controllo di ogni file dello snapshot prima di scrivere: deve essere previsto dalla definizione del gioco, il percorso non deve passare da collegamenti simbolici o junction, il contenuto deve corrispondere all'hash.
-3. Snapshot «prima del ripristino» dello stato attuale, se c'è almeno un file.
+3. Se nessun file cambierebbe, il ripristino finisce qui, senza scrivere né creare snapshot. Altrimenti snapshot «prima del ripristino» dello stato attuale, se c'è almeno un file.
 4. Scrittura atomica dei file cambiati; se una scrittura fallisce, i file già scritti tornano al contenuto precedente (o vengono rimossi se prima non c'erano).
 5. Messaggio finale con il numero di file cambiati. I file presenti sul disco ma non nello snapshot restano come sono.
 

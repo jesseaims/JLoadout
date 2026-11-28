@@ -2,7 +2,8 @@
 //! 1. refused while the game is running;
 //! 2. every file of the snapshot is checked (allowed by the definition, safe
 //!    target path, content matching its hash) before anything is written;
-//! 3. the current state is saved as a "before restore" snapshot;
+//! 3. if nothing would change it stops there; otherwise the current state is
+//!    saved as a "before restore" snapshot;
 //! 4. files are written one by one, atomically; if one fails, the files already
 //!    written go back to their previous content (or are removed if they were new).
 //!
@@ -84,6 +85,19 @@ fn restore_with(
         });
     }
 
+    let unchanged = plan
+        .iter()
+        .filter(|f| f.previous.as_deref() == Some(&f.bytes[..]))
+        .count();
+    if unchanged == plan.len() {
+        // Nothing to write: no backup either, it would duplicate the current state.
+        return Ok(Outcome {
+            changed: Vec::new(),
+            unchanged,
+            backup: None,
+        });
+    }
+
     let backup = if games::scan(game, roots)?.is_empty() {
         None
     } else {
@@ -95,10 +109,8 @@ fn restore_with(
     };
 
     let mut written: Vec<&Planned> = Vec::new();
-    let mut unchanged = 0;
     for file in &plan {
         if file.previous.as_deref() == Some(&file.bytes[..]) {
-            unchanged += 1;
             continue;
         }
         if let Err(e) = write(&file.target, &file.bytes) {
@@ -202,6 +214,8 @@ mod tests {
         let again = restore(&f.store, game(), &f.roots, &saved.id, &HashSet::new()).expect("again");
         assert!(again.changed.is_empty());
         assert_eq!(again.unchanged, 2);
+        assert_eq!(again.backup, None, "nothing changed, so no backup");
+        assert_eq!(f.store.list(&game().id).expect("list").len(), 2);
     }
 
     #[test]
