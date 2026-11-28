@@ -130,10 +130,11 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 - Nessun contatto con i server dei giochi e nessuna lettura della memoria dei processi: solo il nome dei processi in esecuzione.
 
 ### Interfaccia
-Minimal, reattiva, futuristica e tech, con lo stile del sito jessearchive.it (richiesta del 28 novembre 2026, che sostituisce la prima versione «grafite e titanio»):
-- stessi colori del sito: fondo quasi nero, superfici grafite, bordi sottili, un solo accento rosso sul pulsante principale, sul gioco selezionato e sullo snapshot più recente;
-- stessi font del sito, inclusi nell'app con `@fontsource` (nessun download): Manrope per titoli e testo, IBM Plex Mono per etichette e dati tecnici;
-- titolo grande a due toni (nome del gioco e numero di snapshot), etichette mono con il quadratino rosso, una piastra 3D illuminata come elemento decorativo, nascosta sotto i 1080 px;
+Minimal, reattiva, metallica, futuristica e funzionale (richieste del 28 novembre 2026). Lo stile del sito jessearchive.it è il riferimento per il tipo di stile, non un modello da copiare:
+- nero e metallo spazzolato con angoli smussati a 45°, una griglia tecnica appena visibile sullo sfondo;
+- un solo colore di segnale, il verde clorofilla (`#4fe01b`): azione principale, gioco selezionato, stato «in esecuzione», snapshot più recente; giallo per «Da verificare», rosso solo per eliminare;
+- font inclusi nell'app con `@fontsource` (nessun download): Chakra Petch per titoli e comandi, JetBrains Mono per i dati; Segoe UI Variable di Windows per il testo;
+- titolo del gioco con riflesso metallico, indicatore circolare a 12 segmenti (uno acceso per snapshot) nascosto sotto i 1000 px, riquadri di lettura per stato, file, percorsi e ultimo snapshot;
 - stato dei giochi aggiornato ogni 4 secondi mentre la finestra è visibile (installato, in esecuzione, file trovati);
 - cronologia degli snapshot come timeline; conferme di ripristino ed eliminazione nella riga, senza finestre;
 - sotto i 760 px di larghezza l'elenco dei giochi passa in alto; animazioni disattivate con «riduci movimento».

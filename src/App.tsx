@@ -10,12 +10,6 @@ type Confirm = { id: string; action: 'restore' | 'delete' };
 
 const fileCount = (n: number) => (n === 1 ? t('1 file') : t('{n} file', { n }));
 const snapshotCount = (n: number) => (n === 1 ? t('1 snapshot') : t('{n} snapshot', { n }));
-const savedLine = (n: number) =>
-  n === 0
-    ? t('Nessuno snapshot salvato.')
-    : n === 1
-      ? t('1 snapshot salvato.')
-      : t('{n} snapshot salvati.', { n });
 
 function formatDate(ms: number) {
   return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -27,7 +21,6 @@ function formatDate(ms: number) {
 const ICONS = {
   arrow: 'M3 8h10M9 4l4 4-4 4',
   restore: 'M3 3v4h4M3.5 7A5 5 0 1 1 4 10.5',
-  folder: 'M2 4.5h4l1.5 1.5H14v6.5H2z',
   check: 'M3 8.5l3 3 7-7',
 };
 
@@ -137,7 +130,8 @@ export default function App() {
     <div className="shell">
       <aside className="rail">
         <div className="brand" aria-label="JLoadout">
-          JLoadout<span className="period">.</span>
+          <span className="brand-mark cut">J</span>
+          Loadout
         </div>
         <nav className="games" aria-labelledby="games-label">
           <p id="games-label" className="eyebrow">
@@ -234,38 +228,44 @@ interface PanelProps {
   onDelete: (id: string) => void;
 }
 
-// Decorative: the same facts are given in text by the panel.
-function Plate({ game, last }: { game: GameView; last: Snapshot | undefined }) {
+const SEGMENTS = 12;
+
+// Segmented gauge: one lit segment per saved snapshot (up to twelve). It is
+// decorative; the count is also given in text by the panel.
+function Gauge({ count, running }: { count: number; running: boolean }) {
+  const r = 78;
+  const arc = (2 * Math.PI * r) / SEGMENTS;
   return (
-    <div className={`plate-stage${game.running ? ' running' : ''}`} aria-hidden="true">
-      <span className="plate-tag mono">{game.id} / jloadout</span>
-      <div className="plate">
-        <div className="plate-face">
-          <span className="screw" />
-          <span className="screw" />
-          <span className="ring">
-            <Icon name="restore" />
-          </span>
-          <span className="monogram">
-            J <i>/</i> L
-          </span>
-          <span className="plate-label mono">{fileCount(game.files)}</span>
-        </div>
+    <div className={`gauge${running ? ' running' : ''}`} aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <circle className="gauge-ticks" cx="100" cy="100" r="94" />
+        {Array.from({ length: SEGMENTS }, (_, i) => (
+          <circle
+            key={i}
+            className={`gauge-seg${i < count ? ' lit' : ''}`}
+            cx="100"
+            cy="100"
+            r={r}
+            strokeDasharray={`${arc - 5} ${2 * Math.PI * r}`}
+            transform={`rotate(${(360 / SEGMENTS) * i - 90} 100 100)`}
+            style={{ animationDelay: `${i * 35}ms` }}
+          />
+        ))}
+        <circle className="gauge-core" cx="100" cy="100" r="60" />
+      </svg>
+      <div className="gauge-read">
+        <b>{String(count).padStart(2, '0')}</b>
+        <span>snapshot</span>
       </div>
-      <div className="float float-hash">
-        <span className="dot red" />
-        <div>
-          <b>SHA-256</b>
-          <span className="mono">{t('Contenuti verificati')}</span>
-        </div>
-      </div>
-      <div className="float float-last">
-        <Icon name="folder" />
-        <div>
-          <b>{last ? formatDate(last.created) : '—'}</b>
-          <span className="mono">{t('Ultimo snapshot')}</span>
-        </div>
-      </div>
+    </div>
+  );
+}
+
+function Readout({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className={`readout cut${tone ? ` ${tone}` : ''}`}>
+      <span className="readout-label">{label}</span>
+      <span className="readout-value">{value}</span>
     </div>
   );
 }
@@ -281,16 +281,34 @@ function GamePanel(props: PanelProps) {
         <div className="hero-copy">
           <p className="eyebrow">
             <span aria-hidden="true" />
-            {game.detected ? t('Rilevato') : t('Non trovato su questo PC')}
+            {game.id}
           </p>
           <h1 id="game-title" className="title">
             {game.name}
-            <span className="period">.</span>
-            <span className="title-sub">{savedLine(snapshots.length)}</span>
           </h1>
           <p className="lead">{notes}</p>
         </div>
-        <Plate game={game} last={snapshots[0]} />
+        <Gauge count={snapshots.length} running={game.running} />
+      </div>
+
+      <div className="readouts">
+        <Readout
+          label={t('Stato')}
+          value={
+            game.running ? t('In esecuzione') : game.detected ? t('Rilevato') : t('Non trovato')
+          }
+          tone={game.running ? 'live' : game.detected ? 'ok' : undefined}
+        />
+        <Readout label={t('File')} value={String(game.files)} />
+        <Readout
+          label={t('Percorsi')}
+          value={game.verified ? t('Verificati') : t('Da verificare')}
+          tone={game.verified ? 'ok' : 'warn'}
+        />
+        <Readout
+          label={t('Ultimo snapshot')}
+          value={snapshots[0] ? formatDate(snapshots[0].created) : '—'}
+        />
       </div>
 
       {!game.detected ? (
@@ -313,43 +331,25 @@ function GamePanel(props: PanelProps) {
             if (canSave) props.onSave();
           }}
         >
-          <input
-            value={props.name}
-            maxLength={80}
-            onChange={(e) => props.setName(e.target.value)}
-            placeholder={t('Nome dello snapshot (facoltativo)')}
-            aria-label={t('Nome dello snapshot (facoltativo)')}
-          />
-          <button type="submit" className="primary" disabled={!canSave}>
+          <span className="field cut">
+            <input
+              value={props.name}
+              maxLength={80}
+              onChange={(e) => props.setName(e.target.value)}
+              placeholder={t('Nome dello snapshot (facoltativo)')}
+              aria-label={t('Nome dello snapshot (facoltativo)')}
+            />
+          </span>
+          <button type="submit" className="primary cut" disabled={!canSave}>
             {busy === 'save' ? t('Salvataggio…') : t('Salva le impostazioni')}
             <Icon name="arrow" />
           </button>
         </form>
       )}
 
-      <ul className="status">
-        {game.running && (
-          <li className="live">
-            <span className="dot live" aria-hidden="true" />
-            {t('In esecuzione')}
-          </li>
-        )}
-        {game.detected && <li>{fileCount(game.files)}</li>}
-        {game.verified ? (
-          <li>{t('Verificato')}</li>
-        ) : (
-          <li className="warn" title={t('Percorsi non ancora collaudati su un PC reale.')}>
-            {t('Da verificare')}
-          </li>
-        )}
-      </ul>
-
       <div className="section-head">
-        <p className="eyebrow">
-          <span aria-hidden="true" />
-          {t('Cronologia')}
-        </p>
         <h2>{t('Snapshot salvati')}</h2>
+        <span className="section-count">{snapshotCount(snapshots.length)}</span>
       </div>
       {snapshots.length === 0 ? (
         <p className="empty">
@@ -399,7 +399,7 @@ function GamePanel(props: PanelProps) {
                     <>
                       <button
                         type="button"
-                        className="primary"
+                        className={`cut ${asking === 'delete' ? 'danger' : 'primary'}`}
                         disabled={!!busy}
                         onClick={() =>
                           asking === 'restore' ? props.onRestore(snap.id) : props.onDelete(snap.id)
