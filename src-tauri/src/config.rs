@@ -1,5 +1,5 @@
 //! Per-device preferences in `<data>/config.json`, where `<data>` is
-//! `%LOCALAPPDATA%\JesseLoadout` or the folder in `JESSE_LOADOUT_DATA` (tests, demos).
+//! `%LOCALAPPDATA%\Loadout` or the folder in `LOADOUT_DATA` (tests, demos).
 //! Writes are atomic: a temporary file next to the config, then a rename.
 use serde_json::{Map, Value};
 use std::fs;
@@ -9,12 +9,12 @@ const FILE: &str = "config.json";
 
 /// Folder of the app data (config now, snapshots later).
 pub fn data_dir() -> Result<PathBuf, String> {
-    if let Some(dir) = std::env::var_os("JESSE_LOADOUT_DATA").filter(|v| !v.is_empty()) {
+    if let Some(dir) = std::env::var_os("LOADOUT_DATA").filter(|v| !v.is_empty()) {
         return Ok(PathBuf::from(dir));
     }
     std::env::var_os("LOCALAPPDATA")
         .filter(|v| !v.is_empty())
-        .map(|base| PathBuf::from(base).join("JesseLoadout"))
+        .map(|base| PathBuf::from(base).join("Loadout"))
         .ok_or_else(|| "Cartella dei dati non trovata (LOCALAPPDATA)".to_string())
 }
 
@@ -65,8 +65,7 @@ mod tests {
     use serde_json::json;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("jesse-loadout-test-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("loadout-test-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         dir
     }

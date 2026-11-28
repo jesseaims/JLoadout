@@ -19,7 +19,7 @@ pub fn run() {
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {
-        eprintln!("Jesse's Loadout: {err}");
+        eprintln!("Loadout: {err}");
         std::process::exit(1);
     }
 }

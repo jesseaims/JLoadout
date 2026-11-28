@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Jesse's Loadout",
+  "productName": "Loadout",
   "version": "0.0.1",
   "identifier": "app.jesse.loadout",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Jesse's Loadout",
+        "title": "Loadout",
         "width": 1100,
         "height": 720,
         "minWidth": 800,

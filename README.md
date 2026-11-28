@@ -1,6 +1,6 @@
-# Jesse's Loadout
+# Loadout
 
-*Nome provvisorio.* App desktop per Windows che salva e ripristina le impostazioni dei giochi (sensibilità, mirino, keybind, grafica, autoexec): tutto in locale, senza account.
+App desktop per Windows che salva e ripristina le impostazioni dei giochi (sensibilità, mirino, keybind, grafica, autoexec): tutto in locale, senza account.
 
 **Stato:** tappa M0. La finestra parte (italiano e inglese) e mostra i giochi previsti; rilevamento, snapshot e ripristino arrivano con la tappa M1. Il piano è in [docs/PLAN.md](docs/PLAN.md).
 
@@ -20,6 +20,6 @@ npm run test:i18n          # traduzioni complete
 npm run test:games         # definizioni dei giochi
 ```
 
-`JESSE_LOADOUT_DATA` sposta la cartella dei dati (predefinita `%LOCALAPPDATA%\JesseLoadout`), per test e demo.
+`LOADOUT_DATA` sposta la cartella dei dati (predefinita `%LOCALAPPDATA%\Loadout`), per test e demo.
 
 Licenza: [GPL-3.0-or-later](LICENSE).

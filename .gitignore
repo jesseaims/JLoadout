@@ -15,7 +15,7 @@ src-tauri/gen/
 *.exe
 
 # Local data, snapshots and secrets
-*.jloadout
+*.loadout
 .env
 *.dpapi
 
