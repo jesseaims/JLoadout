@@ -42,6 +42,8 @@ export function detectLanguage(candidates: readonly string[] = navigator.languag
 }
 
 export const getLanguage = () => current;
+/** BCP 47 locale for dates and numbers in the current language. */
+export const locale = () => LANGUAGES.find((l) => l.code === current)?.locale || 'it-IT';
 
 function interpolate(text: string, vars?: Record<string, unknown>) {
   if (!vars) return text;
@@ -57,6 +59,42 @@ export function t(key: string, vars?: Record<string, unknown>): string {
 
 /** Marks a constant for extraction; translate it where it is shown with `t()`. */
 export const msg = (key: string) => key;
+
+// Messages produced by the Rust backend arrive already formatted (Italian). Keys
+// with {placeholders} are matched as patterns to recover the variables, then the
+// translated template is filled in. The keys are listed in
+// src/locales/runtime-keys.mjs and checked by tests/i18n.test.mjs.
+const patterns = new Map<string, RegExp>();
+function pattern(key: string) {
+  let re = patterns.get(key);
+  if (!re) {
+    const source = key
+      .split(/(\{\w+\})/)
+      .map((part) =>
+        /^\{\w+\}$/.test(part)
+          ? `(?<${part.slice(1, -1)}>[\\s\\S]*?)`
+          : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+      )
+      .join('');
+    re = new RegExp(`^${source}$`);
+    patterns.set(key, re);
+  }
+  return re;
+}
+
+/** Translates a message from the backend (exact or patterned). */
+export function translateMessage(message: unknown): string {
+  const text = String(message ?? '').replace(/^Error:\s*/, '');
+  const dictionary = DICTIONARIES[current];
+  if (current === 'it' || !text) return text;
+  if (dictionary[text]) return dictionary[text];
+  for (const [key, value] of Object.entries(dictionary)) {
+    if (!key.includes('{')) continue;
+    const found = pattern(key).exec(text);
+    if (found) return interpolate(value, found.groups);
+  }
+  return text;
+}
 
 function apply(lang: Lang) {
   current = lang;

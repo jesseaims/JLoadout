@@ -1,13 +1,13 @@
 //! Per-device preferences in `<data>/config.json`, where `<data>` is
 //! `%LOCALAPPDATA%\JLoadout` or the folder in `JLOADOUT_DATA` (tests, demos).
-//! Writes are atomic: a temporary file next to the config, then a rename.
+//! Writes are atomic (fsx::write_atomic).
 use serde_json::{Map, Value};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 const FILE: &str = "config.json";
 
-/// Folder of the app data (config now, snapshots later).
+/// Folder of the app data: config.json and the snapshot store.
 pub fn data_dir() -> Result<PathBuf, String> {
     if let Some(dir) = std::env::var_os("JLOADOUT_DATA").filter(|v| !v.is_empty()) {
         return Ok(PathBuf::from(dir));
@@ -50,13 +50,8 @@ fn set_in(dir: &Path, key: &str, value: Value) -> Result<(), String> {
     map.insert(key.to_string(), value);
     let text = serde_json::to_vec_pretty(&Value::Object(map))
         .map_err(|e| format!("Impostazioni non salvate: {e}"))?;
-    fs::create_dir_all(dir).map_err(|e| format!("Impostazioni non salvate: {e}"))?;
-    let tmp = dir.join(format!("{FILE}.tmp"));
-    fs::write(&tmp, text).map_err(|e| format!("Impostazioni non salvate: {e}"))?;
-    fs::rename(&tmp, dir.join(FILE)).map_err(|e| {
-        let _ = fs::remove_file(&tmp);
-        format!("Impostazioni non salvate: {e}")
-    })
+    crate::fsx::write_atomic(&dir.join(FILE), &text)
+        .map_err(|e| format!("Impostazioni non salvate: {e}"))
 }
 
 #[cfg(test)]
@@ -76,7 +71,7 @@ mod tests {
         assert_eq!(get_in(&dir, "lang"), Value::Null);
         set_in(&dir, "lang", json!("en")).expect("write");
         assert_eq!(get_in(&dir, "lang"), json!("en"));
-        assert!(!dir.join("config.json.tmp").exists());
+        assert!(!dir.join(".config.json.jloadout-tmp").exists());
         let _ = fs::remove_dir_all(&dir);
     }
 

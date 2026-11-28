@@ -4,8 +4,8 @@ Un file `<id>.json` per ogni gioco supportato: dove sono le impostazioni, quali 
 
 | File | Gioco | Stato |
 |---|---|---|
-| `fortnite.json` | Fortnite | Da verificare |
-| `minecraft-java.json` | Minecraft Java Edition | Da verificare |
+| `fortnite.json` | Fortnite | Verificato (28 novembre 2026) |
+| `minecraft-java.json` | Minecraft Java Edition | Verificato (28 novembre 2026) |
 | `rainbow-six-siege.json` | Rainbow Six Siege | Da verificare |
 
 Un gioco diventa supportato (`"verified": true`) solo dopo il collaudo dei percorsi su un PC reale, con l'autorizzazione dell'utente.
