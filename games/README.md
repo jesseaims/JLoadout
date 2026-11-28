@@ -4,7 +4,7 @@ Un file `<id>.json` per ogni gioco supportato: dove sono le impostazioni, quali 
 
 | File | Gioco | Stato |
 |---|---|---|
-| `fortnite.json` | Fortnite | Da verificare |
+| `fortnite.json` | Fortnite | Verificato (28 novembre 2026) |
 | `minecraft-java.json` | Minecraft Java Edition | Da verificare |
 | `rainbow-six-siege.json` | Rainbow Six Siege | Da verificare |
 

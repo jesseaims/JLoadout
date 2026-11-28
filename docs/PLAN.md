@@ -67,10 +67,11 @@ Punti **Da verificare** per i tre giochi:
 
 Controllo dei percorsi sul PC dell'utente, 28 novembre 2026, in sola lettura (nomi dei file, nessun contenuto letto): il motore trova tutti e tre i giochi con le definizioni attuali.
 - Fortnite: `WindowsClient\GameUserSettings.ini` c'è (1 file). In `Saved\Config` c'è anche `ClientSettings.Sav`, non incluso.
+  Collaudo completo, stesso giorno: snapshot salvato; nel gioco distanza visiva da Epic a bassa e mesh da alta a bassa; ripristino (file identico allo snapshot); riaperto il gioco, le due opzioni erano di nuovo Epic e alta e Fortnite non ha sovrascritto il file con il cloud. Processi visti: `FortniteClient-Win64-Shipping.exe` (quello della definizione, riconosciuto da JLoadout), più `FortniteClient-Win64-Shipping_EAC_EOS`, `FortniteLauncher`, `FortniteBootstrapper`, `EasyAntiCheat_EOS`, `EpicGamesLauncher`. Fortnite ora è `"verified": true`.
 - Minecraft: `options.txt`, `optionsof.txt`, `optionsshaders.txt` (3 file). Ci sono anche `optionsLC.txt` (Lunar Client), le cartelle `feather` (Feather Client) e `config` (impostazioni dei mod Fabric), non inclusi. L'utente gioca con il launcher Horizon (scritto in Rust): ogni istanza ha la sua cartella in `%APPDATA%\horizon\instances` con il proprio `options.txt`, ora incluso con `{account}` (4 istanze, 4 file). `%APPDATA%\horizon-launcher\accounts.json` contiene i dati di accesso e resta fuori.
 - Rainbow Six Siege: 18 file. 15 cartelle con nome UUID (account), più 3 cartelle `Throwback_*` delle modalità evento, ognuna con il suo `GameSettings.ini`: `{account}` le prende tutte. La cartella `Benchmark` non ha `GameSettings.ini` e resta fuori.
 
-Restano **Da verificare**: salvataggio e ripristino sul PC reale e se i giochi usano davvero i file ripristinati; i nomi dei processi (nessun gioco era aperto).
+Restano **Da verificare** per Minecraft e Rainbow Six Siege: salvataggio e ripristino sul PC reale, se il gioco usa davvero i file ripristinati e i nomi dei processi.
 
 ## 4. Architettura
 

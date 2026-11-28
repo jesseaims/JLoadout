@@ -1,7 +1,7 @@
 {
   "id": "fortnite",
   "name": "Fortnite",
-  "verified": false,
+  "verified": true,
   "process": ["FortniteClient-Win64-Shipping.exe"],
   "detect": [{ "root": "localappdata", "path": "FortniteGame/Saved/Config" }],
   "files": [

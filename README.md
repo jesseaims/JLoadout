@@ -4,7 +4,7 @@ App desktop per Windows che salva e ripristina le impostazioni dei giochi (sensi
 
 **Stato:** tappa M1. L'app trova le impostazioni dei giochi, le salva in snapshot e le ripristina in modo sicuro (prima salva lo stato attuale, annulla tutto se una scrittura fallisce, rifiuta se il gioco è aperto). Confronto ed esporta/importa arrivano con M2. Il piano è in [docs/PLAN.md](docs/PLAN.md).
 
-Primi giochi: Fortnite, Minecraft Java e Rainbow Six Siege, ancora **Da verificare** su un PC reale ([games/](games/)).
+Primi giochi: Fortnite (collaudato su un PC reale), Minecraft Java e Rainbow Six Siege (ancora **Da verificare**), vedi [games/](games/).
 
 ## Sviluppo
 
