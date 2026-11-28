@@ -2,5 +2,14 @@
   "identifier": "main",
   "description": "Main window: the whole interface.",
   "windows": ["main"],
-  "permissions": ["core:default", "allow-language-get", "allow-language-set"]
+  "permissions": [
+    "core:default",
+    "allow-language-get",
+    "allow-language-set",
+    "allow-games-list",
+    "allow-snapshots-list",
+    "allow-snapshot-create",
+    "allow-snapshot-restore",
+    "allow-snapshot-delete"
+  ]
 }

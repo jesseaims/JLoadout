@@ -1,7 +1,15 @@
 /// Every command registered in lib.rs (`generate_handler!`). Tauri creates an
 /// `allow-<command>` permission for each, and a window may call only the ones its
 /// capability file (capabilities/<window>.json) lists.
-const COMMANDS: &[&str] = &["language_get", "language_set"];
+const COMMANDS: &[&str] = &[
+    "language_get",
+    "language_set",
+    "games_list",
+    "snapshots_list",
+    "snapshot_create",
+    "snapshot_restore",
+    "snapshot_delete",
+];
 
 fn main() {
     tauri_build::try_build(

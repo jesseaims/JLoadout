@@ -101,15 +101,19 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 
 ### Archivio degli snapshot
 - In `%LOCALAPPDATA%\JLoadout\snapshots\`, sovrascrivibile con la variabile `JLOADOUT_DATA` per test e demo.
-- File salvati per hash SHA-256 (un file uguale in più snapshot occupa spazio una volta sola) più un manifest JSON per snapshot: gioco, account, data, tipo (manuale, automatico, prima del ripristino), nome, nota, elenco file con hash e dimensioni.
-- Scritture atomiche: file temporaneo e poi rinomina, come in Jesse's Archive.
+- Contenuti in `objects/<2 caratteri>/<sha256>`: un file uguale in più snapshot occupa spazio una volta sola, e alla lettura l'hash viene ricontrollato.
+- Un manifest per snapshot in `manifests/<gioco>/<id>.json`: formato, id, gioco, data (millisecondi), tipo (`manual` o `before_restore`), nome, nota, elenco file con radice, percorso relativo (con la cartella reale dell'account), hash e dimensione. Il tipo «automatico» arriverà con lo snapshot alla chiusura del gioco (M4).
+- Uno snapshot copre tutti i file del gioco, anche di più account. I file oltre 16 MiB vengono ignorati: non sono impostazioni.
+- Eliminando uno snapshot si cancellano i contenuti che nessun altro manifest usa; se un manifest non è leggibile non si cancella niente.
+- Scritture atomiche: file temporaneo nella stessa cartella, scritto su disco, poi rinomina. Operazioni di salvataggio, ripristino ed eliminazione una alla volta.
+- Le radici si possono spostare con `JLOADOUT_ROOT_<NOME>` (`JLOADOUT_ROOT_APPDATA`, `…_LOCALAPPDATA`, `…_DOCUMENTS`, `…_SAVED_GAMES`), per provare l'app su cartelle finte.
 
 ### Flusso del ripristino
-1. Il gioco non deve essere in esecuzione.
-2. Snapshot automatico dello stato attuale.
-3. Verifica degli hash dei file da ripristinare.
-4. Scrittura atomica di ogni file; in caso di errore si rimettono i file già scritti dallo snapshot del punto 2.
-5. Messaggio finale con i file cambiati.
+1. Il gioco non deve essere in esecuzione (nomi dei processi della definizione).
+2. Controllo di ogni file dello snapshot prima di scrivere: deve essere previsto dalla definizione del gioco, il percorso non deve passare da collegamenti simbolici o junction, il contenuto deve corrispondere all'hash.
+3. Snapshot «prima del ripristino» dello stato attuale, se c'è almeno un file.
+4. Scrittura atomica dei file cambiati; se una scrittura fallisce, i file già scritti tornano al contenuto precedente (o vengono rimossi se prima non c'erano).
+5. Messaggio finale con il numero di file cambiati. I file presenti sul disco ma non nello snapshot restano come sono.
 
 ## 5. Sicurezza e privacy
 - L'app legge solo i percorsi delle definizioni; gli **esclusi** sono espliciti nella definizione e coprono i file noti per contenere token o sessioni (per esempio `loginusers.vdf`, `config.vdf` di Steam, file dei client Riot ed Epic).
@@ -117,25 +121,32 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 - Un `.jloadout` importato è un input non fidato: dimensione massima, nessun percorso fuori dalla radice, solo giochi conosciuti, anteprima prima del ripristino.
 - Nessun contatto con i server dei giochi e nessuna lettura della memoria dei processi: solo il nome dei processi in esecuzione.
 
+### Interfaccia
+Minimal, reattiva, metallica, futuristica e leggera (richiesta del 28 novembre 2026):
+- grafite e acciaio, un solo accento in titanio anodizzato (bronzo, viola, blu) sul pulsante «Salva» e sul gioco selezionato;
+- font già presenti in Windows (Bahnschrift per titoli, numeri e comandi; Segoe UI Variable per il testo), nessuna libreria grafica;
+- stato dei giochi aggiornato ogni 4 secondi mentre la finestra è visibile (installato, in esecuzione, file trovati);
+- cronologia degli snapshot come timeline; conferme di ripristino ed eliminazione nella riga, senza finestre;
+- sotto i 760 px di larghezza l'elenco dei giochi passa in alto; animazioni disattivate con «riduci movimento».
+
 ## 6. Test
-- **Mai le cartelle reali dei giochi nei test**: radici finte in directory temporanee con file sintetici (variabili d'ambiente per ogni radice, come `JESSE_ARCHIVE_VAULT`).
-- Test Rust per rilevamento, snapshot, deduplicazione, ripristino con errore a metà, import malevolo (percorsi `..`, archivi enormi).
+- **Mai le cartelle reali dei giochi nei test**: radici finte in directory temporanee con file sintetici; nell'app le variabili `JLOADOUT_ROOT_<NOME>` e `JLOADOUT_DATA`.
+- Test Rust per rilevamento, account, include ed esclusi, junction non seguite, snapshot, deduplicazione, eliminazione, contenuti danneggiati, ripristino con errore a metà e manifest manomessi. Per l'import (M2): percorsi `..` e archivi enormi.
 - Test delle definizioni dei giochi (schema, radici ammesse, esclusi obbligatori).
 - Test dell'interfaccia con jsdom come in Jesse's Archive.
-- CI GitHub Actions su Windows: `tsc`, formattazione, `cargo test`, test frontend e traduzioni.
+- CI GitHub Actions su Windows: `tsc`, formattazione, `cargo test`, clippy, traduzioni (compresi i messaggi del backend, controllati contro il codice Rust) e definizioni dei giochi.
 - Collaudo manuale su PC reale, gioco per gioco, prima di dichiararlo supportato.
 
 ## 7. Tappe
 
 | Tappa | Contenuto | Fatto quando |
 |---|---|---|
-| M0 · Base | Progetto Tauri, CI, formattazione, traduzioni IT/EN, AGENTS.md | La finestra vuota parte e la CI è verde |
-| M1 · Motore | Definizioni, rilevamento Steam e cartelle, snapshot, archivio, ripristino sicuro, test | Snapshot e ripristino funzionano sulle radici finte |
-| M2 · Interfaccia | Elenco giochi, snapshot, ripristino, confronto, esporta/importa | Collaudo con Fortnite, Minecraft e Rainbow Six Siege su PC reale |
+| M0 · Base | Progetto Tauri, CI, formattazione, traduzioni IT/EN, AGENTS.md | La finestra vuota parte e la CI è verde (fatto) |
+| M1 · Motore | Definizioni, rilevamento cartelle, snapshot, archivio, ripristino sicuro, test; prima interfaccia per salvare, ripristinare ed eliminare | Snapshot e ripristino funzionano sulle radici finte (fatto; rilevamento Steam rimandato al primo gioco Steam) |
+| M2 · Interfaccia | Confronto, esporta/importa, rifiniture dell'interfaccia | Collaudo con Fortnite, Minecraft e Rainbow Six Siege su PC reale |
 | M3 · Uscita | Setup, aggiornamento firmato, pagina sul sito, annuncio | Prima versione pubblica (0.1.0) |
 | M4 · Comodità | Snapshot alla chiusura del gioco, profili, cartella cloud, altri giochi | Versioni successive |
 
 ## 8. Da decidere
 - **Logo** (il nome è JLoadout, deciso il 28 novembre 2026).
-- Repository GitHub pubblico da subito o alla prima versione.
 - Pagina sul sito attuale (`jessearchive.it/jloadout/`) o sito separato.

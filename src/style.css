@@ -1,14 +1,32 @@
+/*
+ * JLoadout: machined graphite with one anodized-titanium accent.
+ * Fonts ship with Windows (no downloads): Bahnschrift for titles, numbers and
+ * controls, Segoe UI Variable for text.
+ */
 :root {
   color-scheme: dark;
-  --bg: #101418;
-  --panel: #171d23;
-  --line: #26303a;
-  --text: #e6edf3;
-  --muted: #8b98a5;
-  --accent: #f0b429;
-  font-family: 'Segoe UI', system-ui, sans-serif;
-  background: var(--bg);
-  color: var(--text);
+  --graphite: #16191d;
+  --plate: #1e2227;
+  --plate-hi: #252a30;
+  --seam: #2c323a;
+  --steel: #8c96a0;
+  --chrome: #e4e8ec;
+  --danger: #e0736a;
+  --live: #7fd9a4;
+  --anodized: linear-gradient(100deg, #c9a25e 0%, #9b7bd4 52%, #5aa9de 100%);
+  --brushed: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.012) 0 1px,
+    transparent 1px 3px
+  );
+  --bevel: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --display: 'Bahnschrift', 'DIN Alternate', 'Segoe UI', sans-serif;
+  --text: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+  background: var(--graphite);
+  color: var(--chrome);
 }
 
 * {
@@ -19,82 +37,514 @@ body {
   margin: 0;
 }
 
-.app {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 32px;
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
-.top {
+:focus-visible {
+  outline: 2px solid var(--steel);
+  outline-offset: 2px;
+}
+
+/* Layout */
+
+.shell {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.rail {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  margin-bottom: 32px;
+  flex-direction: column;
+  gap: 28px;
+  padding: 28px 16px 20px;
+  background: var(--brushed), var(--plate);
+  border-right: 1px solid var(--seam);
+  box-shadow: var(--bevel);
+  position: sticky;
+  top: 0;
+  height: 100vh;
 }
 
-h1 {
-  margin: 0;
-  font-size: 28px;
+.stage {
+  padding: 44px 56px 96px;
+  min-width: 0;
 }
 
-h2 {
-  font-size: 18px;
-  margin: 0 0 4px;
+/* Rail */
+
+.wordmark {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0 10px;
+  font-stretch: 87.5%;
 }
 
-.subtitle,
-.hint {
-  color: var(--muted);
-  margin: 4px 0 0;
+.wordmark span {
+  background: var(--anodized);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.games {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.game {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 10px 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+
+.game:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.game[aria-current='true'] {
+  background: var(--plate-hi);
+  box-shadow: var(--bevel);
+}
+
+.game[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--anodized);
+}
+
+.game-name {
+  font-family: var(--display);
+  font-size: 15px;
+}
+
+.game-meta {
+  grid-column: 2;
+  font-size: 12.5px;
+  color: var(--steel);
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  grid-row: 1;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--steel);
+}
+
+.dot.on {
+  background: var(--chrome);
+  border-color: var(--chrome);
+}
+
+.dot.live {
+  background: var(--live);
+  border-color: var(--live);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 4px rgba(127, 217, 164, 0.18);
+  }
 }
 
 .language {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  color: var(--muted);
+  padding: 0 10px;
+  font-size: 13px;
+  color: var(--steel);
 }
 
-select {
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--line);
+select,
+input {
+  background: var(--graphite);
+  border: 1px solid var(--seam);
   border-radius: 6px;
-  padding: 6px 8px;
-  font: inherit;
+  padding: 7px 10px;
 }
 
-.games {
-  list-style: none;
-  padding: 0;
-  margin: 20px 0 0;
-  display: grid;
-  gap: 12px;
+/* Game panel */
+
+.panel {
+  max-width: 820px;
 }
 
-.games li {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 16px;
+.title {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-stretch: 87.5%;
+  font-size: clamp(32px, 4.4vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -0.005em;
+  background: linear-gradient(180deg, #f4f6f8 0%, #b9c1c9 58%, #e4e8ec 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.games p {
-  margin: 8px 0 0;
-  color: var(--muted);
-}
-
-.game-head {
+.chips {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
 }
 
-.badge {
-  font-size: 12px;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 1px 8px;
+.chip {
+  font-family: var(--display);
+  font-size: 12.5px;
+  padding: 2px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--seam);
+  color: var(--steel);
+  background: var(--plate);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip.live {
+  color: var(--live);
+  border-color: rgba(127, 217, 164, 0.4);
+}
+
+.chip.warn {
+  color: #d9bd86;
+  border-color: rgba(201, 162, 94, 0.45);
+}
+
+.notes {
+  margin: 16px 0 0;
+  max-width: 68ch;
+  color: var(--steel);
+}
+
+.empty {
+  max-width: 64ch;
+  color: var(--steel);
+  margin: 24px 0 0;
+}
+
+.banner {
+  margin: 0 0 24px;
+  padding: 10px 14px;
+  border: 1px solid rgba(224, 115, 106, 0.4);
+  border-radius: 6px;
+  color: var(--danger);
+}
+
+/* Buttons: machined plates; the primary one is edged in anodized titanium. */
+
+button {
+  font-family: var(--display);
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--seam);
+  background: linear-gradient(180deg, #2a3037, #22272d);
+  box-shadow: var(--bevel);
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+
+button:hover:not(:disabled) {
+  border-color: #3b434d;
+  background: linear-gradient(180deg, #30373f, #262b32);
+}
+
+button:active:not(:disabled) {
+  background: #1f2328;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.quiet {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--steel);
+}
+
+button.quiet:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: transparent;
+  color: var(--chrome);
+}
+
+button.strong {
+  border-color: var(--chrome);
+}
+
+button.danger {
+  border-color: rgba(224, 115, 106, 0.7);
+  color: #f1a49d;
+}
+
+button.primary {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, #2a3037, #20252b) padding-box,
+    var(--anodized) border-box;
+  padding: 9px 18px;
+  font-weight: 600;
+}
+
+button.primary:hover:not(:disabled) {
+  background:
+    linear-gradient(180deg, #323941, #262b32) padding-box,
+    var(--anodized) border-box;
+}
+
+.save {
+  display: flex;
+  gap: 10px;
+  margin-top: 28px;
+  max-width: 620px;
+}
+
+.save input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Snapshot timeline: newest on top, one node per snapshot. */
+
+.section {
+  margin: 48px 0 12px;
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--chrome);
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--seam), transparent);
+}
+
+.snap {
+  display: grid;
+  grid-template-columns: 11px minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: start;
+  padding: 12px 0;
+}
+
+.node {
+  width: 11px;
+  height: 11px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--graphite);
+  border: 1px solid var(--steel);
+  position: relative;
+}
+
+.snap:first-child .node {
+  border-color: var(--chrome);
+  background: var(--chrome);
+}
+
+.snap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+time {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  color: var(--chrome);
+}
+
+.snap-name {
+  color: var(--steel);
+}
+
+details {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--steel);
+}
+
+summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.paths {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-left: 1px solid var(--seam);
+  overflow-wrap: anywhere;
+}
+
+.snap.asking .snap-body {
+  animation: reveal 160ms ease-out;
+}
+
+.ask {
+  margin: 8px 0 0;
+  color: var(--chrome);
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.snap-actions {
+  display: flex;
+  gap: 6px;
+  padding-top: 1px;
+}
+
+/* Row buttons stay flat until the row is pointed at or focused. */
+.snap:not(.asking) .snap-actions button:not(.quiet) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.snap:not(.asking):is(:hover, :focus-within) .snap-actions button:not(.quiet):not(:disabled) {
+  background: linear-gradient(180deg, #2a3037, #22272d);
+  box-shadow: var(--bevel);
+}
+
+/* Toast */
+
+.toast-region {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  max-width: min(440px, calc(100vw - 48px));
+}
+
+.toast {
+  padding: 11px 16px;
+  border-radius: 6px;
+  background: var(--plate-hi);
+  border: 1px solid var(--seam);
+  box-shadow:
+    var(--bevel),
+    0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: rise 180ms ease-out;
+}
+
+.toast.error {
+  border-color: rgba(224, 115, 106, 0.55);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+/* Narrow windows: the rail becomes a strip on top. */
+
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .rail {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--seam);
+  }
+
+  .games {
+    flex-direction: row;
+    order: 3;
+    flex-basis: 100%;
+    overflow-x: auto;
+  }
+
+  .game {
+    flex: 0 0 auto;
+  }
+
+  .language {
+    margin-left: auto;
+  }
+
+  .stage {
+    padding: 28px 20px 96px;
+  }
+
+  .save {
+    flex-direction: column;
+  }
+
+  .snap {
+    grid-template-columns: 11px minmax(0, 1fr);
+  }
+
+  .snap-actions {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+  }
 }
