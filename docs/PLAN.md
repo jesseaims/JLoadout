@@ -65,6 +65,13 @@ Punti **Da verificare** per i tre giochi:
 - Minecraft: `javaw.exe` è il processo di qualsiasi programma Java, quindi il controllo «gioco in esecuzione» va rifinito (per esempio con la riga di comando o la finestra); cartelle di launcher alternativi (Prism, CurseForge, Modrinth).
 - Rainbow Six Siege: nome attuale della cartella e del file dopo gli ultimi aggiornamenti, nomi dei processi, cosa contengono le cartelle per account oltre a `GameSettings.ini`.
 
+Controllo dei percorsi sul PC dell'utente, 28 novembre 2026, in sola lettura (nomi dei file, nessun contenuto letto): il motore trova tutti e tre i giochi con le definizioni attuali.
+- Fortnite: `WindowsClient\GameUserSettings.ini` c'è (1 file). In `Saved\Config` c'è anche `ClientSettings.Sav`, non incluso.
+- Minecraft: `options.txt`, `optionsof.txt`, `optionsshaders.txt` (3 file). Ci sono anche `optionsLC.txt` (Lunar Client), le cartelle `feather` (Feather Client) e `config` (impostazioni dei mod Fabric), non inclusi.
+- Rainbow Six Siege: 18 file. 15 cartelle con nome UUID (account), più 3 cartelle `Throwback_*` delle modalità evento, ognuna con il suo `GameSettings.ini`: `{account}` le prende tutte. La cartella `Benchmark` non ha `GameSettings.ini` e resta fuori.
+
+Restano **Da verificare**: salvataggio e ripristino sul PC reale e se i giochi usano davvero i file ripristinati; i nomi dei processi (nessun gioco era aperto).
+
 ## 4. Architettura
 
 Stessa base di Jesse's Archive, per riusare esperienza e codice:
