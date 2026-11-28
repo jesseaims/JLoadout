@@ -19,6 +19,8 @@
     "allow-snapshot-undo",
     "allow-export-presets",
     "allow-import-pick",
-    "allow-import-file"
+    "allow-import-file",
+    "allow-discover-running",
+    "allow-discover-folders"
   ]
 }

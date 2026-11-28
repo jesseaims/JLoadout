@@ -1,5 +1,6 @@
 mod config;
 mod custom;
+mod discover;
 mod fsx;
 mod games;
 mod i18n;
@@ -207,6 +208,32 @@ async fn game_remove(id: String) -> Result<(), String> {
     .await
 }
 
+/// Running games JLoadout does not know yet (store libraries only).
+#[tauri::command]
+async fn discover_running() -> Result<Vec<discover::Candidate>, String> {
+    dialog(|| {
+        let known = games::catalog()?
+            .iter()
+            .flat_map(|g| g.process.iter().map(|p| p.to_lowercase()))
+            .collect();
+        Ok(discover::candidates(&discover::programs(), &known))
+    })
+    .await?
+}
+
+/// Folders that may hold the settings of a running game found above.
+#[tauri::command]
+async fn discover_folders(name: String, path: String) -> Result<Vec<discover::Suggestion>, String> {
+    dialog(move || {
+        let program = PathBuf::from(&path);
+        if discover::library_game(&program).as_deref() != Some(name.as_str()) {
+            return Err(format!("Gioco sconosciuto: {name}"));
+        }
+        Ok(discover::suggest(&Roots::system(), &name, &program))
+    })
+    .await?
+}
+
 #[tauri::command]
 async fn pick_folder(window: WebviewWindow) -> Result<Option<String>, String> {
     dialog(move || {
@@ -326,7 +353,9 @@ pub fn run() {
             snapshot_undo,
             export_presets,
             import_pick,
-            import_file
+            import_file,
+            discover_running,
+            discover_folders
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {

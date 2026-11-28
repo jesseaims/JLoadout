@@ -56,6 +56,22 @@ export interface NewGame {
   process: string;
 }
 
+/** A running game JLoadout does not know yet. */
+export interface Candidate {
+  name: string;
+  process: string;
+  path: string;
+}
+
+/** A folder that may hold a game's settings. */
+export interface Suggestion {
+  folder: string;
+  files: number;
+  modified: number | null;
+  /** File patterns to propose; empty for all files. */
+  include: string;
+}
+
 export const api = {
   games: () => invoke<GameView[]>('games_list'),
   snapshots: (game: string) => invoke<Snapshot[]>('snapshots_list', { game }),
@@ -75,4 +91,7 @@ export const api = {
     invoke<string | null>('export_presets', { game, ids }),
   importPick: () => invoke<Imported | null>('import_pick'),
   importFile: (path: string) => invoke<Imported>('import_file', { path }),
+  running: () => invoke<Candidate[]>('discover_running'),
+  suggest: (game: Candidate) =>
+    invoke<Suggestion[]>('discover_folders', { name: game.name, path: game.path }),
 };

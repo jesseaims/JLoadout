@@ -10,6 +10,18 @@ const dictionary: Dictionary = {
   '1 preset': '1 preset',
   '{n} preset': '{n} presets',
   'Aggiungi gioco': 'Add game',
+  'Aggiungi {game}': 'Add {game}',
+  'Aperti adesso': 'Open now',
+  'Aperto, da aggiungere': 'Open, not added yet',
+  'Cartelle proposte': 'Proposed folders',
+  'Cerco le cartelle delle impostazioni…': 'Looking for the settings folders…',
+  'modificati il {date}': 'changed on {date}',
+  'Non è un gioco, ignora': 'Not a game, ignore',
+  'Non ho trovato cartelle di impostazioni per questo gioco: scegline una tu.':
+    'No settings folder found for this game: choose one yourself.',
+  'Un’altra cartella…': 'Another folder…',
+  '{game} è aperto e JLoadout non lo conosce ancora. Qui sotto ci sono le cartelle dove potrebbe salvare le impostazioni, la più probabile per prima: controlla e conferma.':
+    '{game} is open and JLoadout does not know it yet. Below are the folders where it may keep its settings, the most likely first: check and confirm.',
   'Aggiungi un gioco': 'Add a game',
   'Aggiunto da te.': 'Added by you.',
   Annulla: 'Cancel',

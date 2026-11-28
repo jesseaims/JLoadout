@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
-import { api, type GameView, type Imported, type Snapshot } from './api';
+import { api, type Candidate, type GameView, type Imported, type Snapshot } from './api';
 import AddGame from './AddGame';
 import GamePanel from './GamePanel';
 import { LANGUAGES, getLanguage, isLang, setLanguage, t, translateMessage } from './i18n';
@@ -9,6 +9,17 @@ import { Icon, presetCount } from './ui';
 const POLL_MS = 4000;
 const TOAST_MS = 7000;
 const ADD = '+add';
+const IGNORED_KEY = 'jloadout.ignored';
+
+/** Programs the user said are not games (lowercase names), kept on this PC. */
+function readIgnored(): string[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(IGNORED_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 type Toast = {
   text: string;
@@ -24,6 +35,10 @@ export default function App() {
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [dropping, setDropping] = useState(false);
+  // Running games JLoadout does not know, and the one being added.
+  const [found, setFound] = useState<Candidate[]>([]);
+  const [ignored, setIgnored] = useState<string[]>(readIgnored);
+  const [adding, setAdding] = useState<Candidate | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   // The selection when an operation ends (it may have changed meanwhile).
   const selectedRef = useRef<string | null>(null);
@@ -53,6 +68,11 @@ export default function App() {
     } catch (e) {
       setLoadError(translateMessage(e));
     }
+    // Games noticed while they run; a failure here only hides the suggestion.
+    api
+      .running()
+      .then(setFound)
+      .catch(() => setFound([]));
   }, []);
 
   const loadSnapshots = useCallback(
@@ -99,6 +119,24 @@ export default function App() {
   }, [selected, loadSnapshots]);
 
   const game = games?.find((g) => g.id === selected) ?? null;
+  const newGames = found.filter((c) => !ignored.includes(c.process.toLowerCase()));
+
+  const startAdding = (candidate: Candidate | null) => {
+    setAdding(candidate);
+    setSelected(ADD);
+  };
+
+  const ignore = (candidate: Candidate) => {
+    const next = [...ignored, candidate.process.toLowerCase()];
+    setIgnored(next);
+    try {
+      localStorage.setItem(IGNORED_KEY, JSON.stringify(next));
+    } catch {
+      // Not saved: it shows up again next time.
+    }
+    setAdding(null);
+    setSelected(games?.[0]?.id ?? null);
+  };
 
   /** Runs one operation; resolves to false if it failed. */
   async function run(key: string, work: () => Promise<void>): Promise<boolean> {
@@ -243,11 +281,27 @@ export default function App() {
               </span>
             </button>
           ))}
+          {newGames.length > 0 && <p className="eyebrow found-label">{t('Aperti adesso')}</p>}
+          {newGames.map((c) => (
+            <button
+              key={c.path}
+              type="button"
+              className="game found"
+              aria-current={selected === ADD && adding?.path === c.path ? 'true' : undefined}
+              onClick={() => startAdding(c)}
+            >
+              <span className="game-name">{c.name}</span>
+              <span className="game-meta live">
+                <span className="dot live" aria-hidden="true" />
+                {t('Aperto, da aggiungere')}
+              </span>
+            </button>
+          ))}
           <button
             type="button"
             className="game add"
-            aria-current={selected === ADD ? 'true' : undefined}
-            onClick={() => setSelected(ADD)}
+            aria-current={selected === ADD && !adding ? 'true' : undefined}
+            onClick={() => startAdding(null)}
           >
             <span className="game-name">
               <Icon name="plus" />
@@ -282,12 +336,19 @@ export default function App() {
         {loadError && <p className="note error">{loadError}</p>}
         {selected === ADD ? (
           <AddGame
+            key={adding?.path ?? 'manual'}
+            found={adding}
+            onIgnore={adding ? () => ignore(adding) : undefined}
             onAdded={(id, name) => {
+              setAdding(null);
               notify(t('{game} aggiunto.', { game: name }));
               setSelected(id);
               void loadGames();
             }}
-            onCancel={() => setSelected(games?.[0]?.id ?? null)}
+            onCancel={() => {
+              setAdding(null);
+              setSelected(games?.[0]?.id ?? null);
+            }}
             onError={(text) => notify(text, 'error')}
           />
         ) : (

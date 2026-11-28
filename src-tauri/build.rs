@@ -18,6 +18,8 @@ const COMMANDS: &[&str] = &[
     "export_presets",
     "import_pick",
     "import_file",
+    "discover_running",
+    "discover_folders",
 ];
 
 fn main() {

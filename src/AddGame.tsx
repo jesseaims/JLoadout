@@ -1,21 +1,51 @@
-import { useState } from 'react';
-import { api } from './api';
+import { useEffect, useState } from 'react';
+import { api, type Candidate, type Suggestion } from './api';
 import { t, translateMessage } from './i18n';
-import { Icon } from './ui';
+import { Icon, fileCount, formatDate } from './ui';
 
 interface Props {
+  /** A running game noticed by JLoadout: name and program are filled in and the
+   *  likely settings folders are proposed. */
+  found?: Candidate | null;
   onAdded: (id: string, name: string) => void;
   onCancel: () => void;
+  /** The noticed program is not a game: stop proposing it. */
+  onIgnore?: () => void;
   onError: (text: string) => void;
 }
 
 /* A game JLoadout does not know: the user points it at the settings folder. */
-export default function AddGame({ onAdded, onCancel, onError }: Props) {
-  const [name, setName] = useState('');
+export default function AddGame({ found, onAdded, onCancel, onIgnore, onError }: Props) {
+  const [name, setName] = useState(found?.name ?? '');
   const [folder, setFolder] = useState('');
   const [include, setInclude] = useState('');
-  const [process, setProcess] = useState('');
+  const [process, setProcess] = useState(found?.process ?? '');
   const [busy, setBusy] = useState(false);
+  // null while searching.
+  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(found ? null : []);
+
+  // Propose the folders where the game probably keeps its settings; the most
+  // likely one is chosen, the user can pick another.
+  useEffect(() => {
+    if (!found) return;
+    let live = true;
+    api
+      .suggest(found)
+      .then((list) => {
+        if (!live) return;
+        setSuggestions(list);
+        if (list[0]) {
+          setFolder(list[0].folder);
+          setInclude(list[0].include);
+        }
+      })
+      .catch(() => {
+        if (live) setSuggestions([]);
+      });
+    return () => {
+      live = false;
+    };
+  }, [found]);
 
   const pick = async (which: 'folder' | 'program') => {
     try {
@@ -38,15 +68,22 @@ export default function AddGame({ onAdded, onCancel, onError }: Props) {
     }
   };
 
+  const proposed = suggestions?.some((s) => s.folder === folder) ?? false;
+
   return (
     <section className="panel" aria-labelledby="add-title">
       <h1 id="add-title" className="title">
-        {t('Aggiungi un gioco')}
+        {found ? t('Aggiungi {game}', { game: found.name }) : t('Aggiungi un gioco')}
       </h1>
       <p className="lead">
-        {t(
-          'Scegli la cartella dove il gioco salva le impostazioni. JLoadout copia i file che stanno direttamente in quella cartella, non le sottocartelle, e salta sempre i file che sembrano contenere dati di accesso.',
-        )}
+        {found
+          ? t(
+              '{game} è aperto e JLoadout non lo conosce ancora. Qui sotto ci sono le cartelle dove potrebbe salvare le impostazioni, la più probabile per prima: controlla e conferma.',
+              { game: found.name },
+            )
+          : t(
+              'Scegli la cartella dove il gioco salva le impostazioni. JLoadout copia i file che stanno direttamente in quella cartella, non le sottocartelle, e salta sempre i file che sembrano contenere dati di accesso.',
+            )}
       </p>
 
       <form
@@ -64,20 +101,60 @@ export default function AddGame({ onAdded, onCancel, onError }: Props) {
               maxLength={60}
               onChange={(e) => setName(e.target.value)}
               placeholder={t('Per esempio Counter-Strike 2')}
-              autoFocus
+              autoFocus={!found}
             />
           </span>
         </label>
 
         <div className="row">
           <span className="row-label">{t('Cartella delle impostazioni')}</span>
-          <span className="pick">
-            <span className={`pick-value${folder ? '' : ' empty'}`}>
-              {folder || t('Nessuna cartella scelta')}
+          {found && suggestions === null && (
+            <span className="row-help">{t('Cerco le cartelle delle impostazioni…')}</span>
+          )}
+          {suggestions && suggestions.length > 0 && (
+            <div className="suggestions" role="radiogroup" aria-label={t('Cartelle proposte')}>
+              {suggestions.map((s) => (
+                <button
+                  key={s.folder}
+                  type="button"
+                  role="radio"
+                  aria-checked={s.folder === folder}
+                  className="suggestion"
+                  onClick={() => {
+                    setFolder(s.folder);
+                    setInclude(s.include);
+                  }}
+                >
+                  <span className="suggestion-mark" aria-hidden="true">
+                    {s.folder === folder && <Icon name="check" />}
+                  </span>
+                  <span className="suggestion-body">
+                    <span className="mono">{s.folder}</span>
+                    <span className="suggestion-meta">
+                      {fileCount(s.files)}
+                      {s.include && ` (${s.include})`}
+                      {s.modified !== null &&
+                        `, ${t('modificati il {date}', { date: formatDate(s.modified) })}`}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {found && suggestions?.length === 0 && (
+            <span className="row-help">
+              {t('Non ho trovato cartelle di impostazioni per questo gioco: scegline una tu.')}
             </span>
+          )}
+          <span className="pick">
+            {!proposed && (
+              <span className={`pick-value${folder ? '' : ' empty'}`}>
+                {folder || t('Nessuna cartella scelta')}
+              </span>
+            )}
             <button type="button" onClick={() => void pick('folder')}>
               <Icon name="folder" />
-              {t('Scegli cartella…')}
+              {found ? t('Un’altra cartella…') : t('Scegli cartella…')}
             </button>
           </span>
         </div>
@@ -125,6 +202,11 @@ export default function AddGame({ onAdded, onCancel, onError }: Props) {
           <button type="button" className="quiet" onClick={onCancel}>
             {t('Annulla')}
           </button>
+          {onIgnore && (
+            <button type="button" className="quiet push-right" onClick={onIgnore}>
+              {t('Non è un gioco, ignora')}
+            </button>
+          )}
         </div>
       </form>
     </section>

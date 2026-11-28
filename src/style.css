@@ -672,6 +672,16 @@ button.apply:hover:not(:disabled) {
   justify-content: flex-start;
 }
 
+/* Games noticed while they run: proposed, never added without the user. */
+
+.found-label {
+  margin-top: 14px;
+}
+
+.game.found .game-name {
+  color: var(--text);
+}
+
 /* Add a game */
 
 .form {
@@ -738,6 +748,83 @@ button.apply:hover:not(:disabled) {
   display: flex;
   gap: 8px;
   margin-top: 6px;
+}
+
+.form-actions .push-right {
+  margin-left: auto;
+}
+
+/* Proposed settings folders: one is chosen. */
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.suggestion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+  font-weight: 400;
+}
+
+.suggestion + .suggestion {
+  border-top: 1px solid var(--line);
+}
+
+.suggestion:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.suggestion[aria-checked='true'] {
+  background: var(--surface-hi);
+}
+
+.suggestion-mark {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-hi);
+  border-radius: 50%;
+  color: var(--bg);
+}
+
+.suggestion[aria-checked='true'] .suggestion-mark {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.suggestion-mark svg {
+  width: 11px;
+  height: 11px;
+}
+
+.suggestion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.suggestion[aria-checked='true'] .mono {
+  color: var(--text);
+}
+
+.suggestion-meta {
+  font-size: 12px;
+  color: var(--dim);
 }
 
 /* Drop a .jloadout anywhere to import it. */

@@ -14,7 +14,7 @@ const FORMAT: u32 = 1;
 const NAME_MAX: usize = 60;
 /// Always left out of a game added by the user: names that suggest credentials,
 /// programs and temporary files.
-const EXCLUDE: [&str; 14] = [
+pub const EXCLUDE: [&str; 14] = [
     "*token*",
     "*credential*",
     "*password*",
