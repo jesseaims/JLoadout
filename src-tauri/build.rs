@@ -24,6 +24,9 @@ const COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    // The icon is embedded in the program: rebuild when it changes (cargo would
+    // otherwise reuse the old one).
+    println!("cargo:rerun-if-changed=icon.ico");
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),
