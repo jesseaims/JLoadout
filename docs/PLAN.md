@@ -133,6 +133,7 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 - Prima le cartelle che si chiamano come il gioco e quelle di configurazione (`Config`, `Settings`, `Windows*` di Unreal), poi le più modificate di recente. Sono saltate cache, log, crash, backup, replay, traduzioni, anti-cheat e mod loader. La più probabile è già scelta.
 - Se la cartella contiene anche altri file, vengono proposti solo i tipi di impostazioni trovati (per esempio `*.ini, *.cfg`).
 - «Non è un gioco, ignora» nasconde quel programma su questo PC.
+- Provato sul PC reale con Elden Ring (Steam): proposto mentre era aperto, con la sua cartella delle impostazioni.
 - **Da verificare**: i giochi installati fuori da una libreria riconosciuta (Battle.net, cartelle scelte a mano) non vengono proposti; i giochi Unity che salvano le impostazioni nel registro non hanno una cartella da proporre.
 
 ### Trasferimento tra PC
@@ -180,7 +181,7 @@ Minimal prima di tutto, con un tocco metallico e tecnico (richieste del 28 novem
 |---|---|---|
 | M0 · Base | Progetto Tauri, CI, formattazione, traduzioni IT/EN, AGENTS.md | La finestra vuota parte e la CI è verde (fatto) |
 | M1 · Motore | Definizioni, rilevamento cartelle, snapshot, archivio, ripristino sicuro, test; prima interfaccia per salvare, ripristinare ed eliminare | Snapshot e ripristino funzionano sulle radici finte (fatto; rilevamento Steam rimandato al primo gioco Steam) |
-| M2 · Preset | Preset con nome e rinomina, «Applica» con un clic e «Annulla», giochi aggiunti dall'utente, giochi aperti proposti con le cartelle probabili, esporta/importa `.jloadout` con trascinamento; poi confronto | Fatto su radici finte (28 novembre 2026); cartelle proposte controllate sui giochi installati del PC reale; **Da verificare** su PC reale: un gioco vero aperto, finestre di scelta, trascinamento, trasferimento su un secondo PC, Rainbow Six Siege |
+| M2 · Preset | Preset con nome e rinomina, «Applica» con un clic e «Annulla», giochi aggiunti dall'utente, giochi aperti proposti con le cartelle probabili, esporta/importa `.jloadout` con trascinamento; poi confronto | Fatto su radici finte (28 novembre 2026); cartelle proposte controllate sui giochi installati del PC reale; gioco aperto proposto con la cartella giusta provato con Elden Ring sul PC reale (28 novembre 2026); **Da verificare** su PC reale: finestre di scelta, trascinamento, trasferimento su un secondo PC, Rainbow Six Siege |
 | M3 · Uscita | Setup, aggiornamento firmato, pagina sul sito, annuncio | Prima versione pubblica (0.1.0) |
 | M4 · Comodità | Snapshot alla chiusura del gioco, cartella cloud, altri giochi integrati, apertura dei `.jloadout` con doppio clic (associazione nel setup) | Versioni successive |
 
