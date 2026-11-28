@@ -50,7 +50,7 @@ Percorsi indicativi, **tutti Da verificare** su un PC reale prima di inserirli i
 | Gioco | Dove sono le impostazioni | Note |
 |---|---|---|
 | Counter-Strike 2 | `Steam\userdata\<id>\730\local\cfg\` e `…\game\csgo\cfg\autoexec.cfg` nella cartella di installazione | Un profilo per ogni account Steam del PC |
-| Minecraft Java | `%APPDATA%\.minecraft\options.txt` (più `optionsof.txt` con OptiFine e `config\DistantHorizons.toml` con Distant Horizons) | Launcher alternativi con cartelle diverse |
+| Minecraft Java | `%APPDATA%\.minecraft\options.txt` (più `optionsof.txt` con OptiFine); launcher Horizon: `%APPDATA%\horizon\instances\<istanza>\options.txt` | Launcher alternativi con cartelle diverse |
 | Fortnite | `%LOCALAPPDATA%\FortniteGame\Saved\Config\WindowsClient\GameUserSettings.ini` | Parte delle impostazioni sta sui server di Epic |
 | Apex Legends | `%USERPROFILE%\Saved Games\Respawn\Apex\local\` (`settings.cfg`, `videoconfig.txt`) | Steam ed EA App |
 | Rainbow Six Siege | `Documents\My Games\Rainbow Six - Siege\<id>\GameSettings.ini` | Una cartella per ogni account |
@@ -67,7 +67,7 @@ Punti **Da verificare** per i tre giochi:
 
 Controllo dei percorsi sul PC dell'utente, 28 novembre 2026, in sola lettura (nomi dei file, nessun contenuto letto): il motore trova tutti e tre i giochi con le definizioni attuali.
 - Fortnite: `WindowsClient\GameUserSettings.ini` c'è (1 file). In `Saved\Config` c'è anche `ClientSettings.Sav`, non incluso.
-- Minecraft: `options.txt`, `optionsof.txt`, `optionsshaders.txt` (3 file). Ci sono anche `optionsLC.txt` (Lunar Client), le cartelle `feather` (Feather Client) e `config` (impostazioni dei mod Fabric), non inclusi. L'utente usa il mod Distant Horizons: aggiunto `config\DistantHorizons.toml`; `Distant_Horizons_server_data` è la cache del terreno e resta fuori.
+- Minecraft: `options.txt`, `optionsof.txt`, `optionsshaders.txt` (3 file). Ci sono anche `optionsLC.txt` (Lunar Client), le cartelle `feather` (Feather Client) e `config` (impostazioni dei mod Fabric), non inclusi. L'utente gioca con il launcher Horizon (scritto in Rust): ogni istanza ha la sua cartella in `%APPDATA%\horizon\instances` con il proprio `options.txt`, ora incluso con `{account}` (4 istanze, 4 file). `%APPDATA%\horizon-launcher\accounts.json` contiene i dati di accesso e resta fuori.
 - Rainbow Six Siege: 18 file. 15 cartelle con nome UUID (account), più 3 cartelle `Throwback_*` delle modalità evento, ognuna con il suo `GameSettings.ini`: `{account}` le prende tutte. La cartella `Benchmark` non ha `GameSettings.ini` e resta fuori.
 
 Restano **Da verificare**: salvataggio e ripristino sul PC reale e se i giochi usano davvero i file ripristinati; i nomi dei processi (nessun gioco era aperto).
@@ -100,7 +100,7 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 ```
 - **Radici** consentite, risolte dal backend: `appdata`, `localappdata`, `documents`, `saved_games`, `steam_userdata`, `steam_app:<id>`, `install:<chiave di registro>`. `documents` va risolta con la cartella nota di Windows, non con `%USERPROFILE%\Documents`, perché OneDrive può spostarla (**Da verificare**).
 - I percorsi delle definizioni sono **sempre relativi** a una radice, con `/` come separatore: niente `..`, niente percorsi assoluti, niente collegamenti simbolici seguiti fuori dalla radice.
-- `{account}`, come segmento intero del percorso, vuol dire «ogni sottocartella è un account» (per esempio Rainbow Six Siege); è l'unico segnaposto ammesso.
+- `{account}`, come segmento intero del percorso, vuol dire «ogni sottocartella è un account» (per esempio Rainbow Six Siege) o un'istanza (per esempio il launcher Horizon di Minecraft); è l'unico segnaposto ammesso.
 - `detect`: il gioco risulta presente se esiste almeno uno dei percorsi indicati. Il rilevamento tramite Steam (`{ "steam_app": 730 }`) arriverà con il primo gioco Steam.
 - `include` ed `exclude` contengono nomi di file con `*`, non percorsi. `exclude` è obbligatorio e copre i file vicini che possono contenere credenziali.
 - `verified` resta `false` finché i percorsi non sono collaudati su un PC reale; l'interfaccia mostra «Da verificare».

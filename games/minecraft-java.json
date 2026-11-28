@@ -3,7 +3,10 @@
   "name": "Minecraft Java Edition",
   "verified": false,
   "process": ["javaw.exe"],
-  "detect": [{ "root": "appdata", "path": ".minecraft/options.txt" }],
+  "detect": [
+    { "root": "appdata", "path": ".minecraft/options.txt" },
+    { "root": "appdata", "path": "horizon/instances" }
+  ],
   "files": [
     {
       "root": "appdata",
@@ -12,13 +15,13 @@
     },
     {
       "root": "appdata",
-      "path": ".minecraft/config",
-      "include": ["DistantHorizons.toml"]
+      "path": "horizon/instances/{account}",
+      "include": ["options.txt", "optionsof.txt", "optionsshaders.txt"]
     }
   ],
   "exclude": ["launcher_accounts*.json", "launcher_msa_credentials*", "launcher_profiles.json"],
   "notes": {
-    "it": "Impostazioni del launcher ufficiale: video, audio, controlli e tasti (options.txt), più OptiFine e Distant Horizons se presenti. Launcher alternativi usano cartelle diverse.",
-    "en": "Settings of the official launcher: video, audio, controls and keybinds (options.txt), plus OptiFine and Distant Horizons if present. Alternative launchers use other folders."
+    "it": "Impostazioni del launcher ufficiale: video, audio, controlli e tasti (options.txt), più OptiFine se presente, e quelle di ogni istanza del launcher Horizon. Altri launcher usano cartelle diverse.",
+    "en": "Settings of the official launcher: video, audio, controls and keybinds (options.txt), plus OptiFine if present, and those of every Horizon launcher instance. Other launchers use other folders."
   }
 }
