@@ -426,6 +426,20 @@ mod tests {
         let found = scan(game, &roots(&dir)).expect("scan");
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].path, ".minecraft/options.txt");
+
+        // Mod settings sit in a second file set; the rest of config/ stays out.
+        put(&mc, "config/DistantHorizons.toml", "[client]");
+        put(&mc, "config/othermod.json", "{}");
+        let found = scan(game, &roots(&dir)).expect("scan");
+        let paths: Vec<_> = found.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                ".minecraft/config/DistantHorizons.toml",
+                ".minecraft/options.txt"
+            ]
+        );
+
         let fortnite = find("fortnite").expect("game");
         assert!(scan(fortnite, &roots(&dir)).expect("scan").is_empty());
         assert!(!detected(fortnite, &roots(&dir)));
