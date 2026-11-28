@@ -163,6 +163,7 @@ Minimal prima di tutto, con un tocco metallico e tecnico (richieste del 28 novem
 - un solo colore di segnale, il verde clorofilla (`#4fe01b`): azione principale, gioco selezionato, stato «in esecuzione», preset «In uso»; giallo per «Da verificare», rosso solo per confermare un'eliminazione;
 - solo font di Windows, nessun download: Segoe UI Variable per il testo e i titoli, Cascadia Mono per date e percorsi;
 - sotto il titolo, quattro dati in fila (stato, file, percorsi, ultimo preset); per ogni preset «Applica», «Rinomina» (nella riga), «Esporta» ed «Elimina» (con conferma nella riga), attenuati finché la riga non è puntata; le copie automatiche sono raccolte e chiuse sotto i preset;
+- sotto la descrizione di ogni gioco, la cartella dove JLoadout ha trovato le impostazioni su questo PC (la più interna che le contiene tutte, per esempio quella con le cartelle degli account), con «Apri cartella» che la mostra in Esplora file; il percorso si calcola nel backend, mai preso dall'interfaccia;
 - stato dei giochi e «In uso» aggiornati ogni 4 secondi mentre la finestra è visibile;
 - «Aggiungi gioco» in fondo all'elenco dei giochi, «Importa preset» in basso; un `.jloadout` trascinato ovunque sulla finestra viene importato;
 - sotto i 760 px di larghezza l'elenco dei giochi passa in alto; animazioni disattivate con «riduci movimento».
@@ -181,7 +182,7 @@ Minimal prima di tutto, con un tocco metallico e tecnico (richieste del 28 novem
 |---|---|---|
 | M0 · Base | Progetto Tauri, CI, formattazione, traduzioni IT/EN, AGENTS.md | La finestra vuota parte e la CI è verde (fatto) |
 | M1 · Motore | Definizioni, rilevamento cartelle, snapshot, archivio, ripristino sicuro, test; prima interfaccia per salvare, ripristinare ed eliminare | Snapshot e ripristino funzionano sulle radici finte (fatto; rilevamento Steam rimandato al primo gioco Steam) |
-| M2 · Preset | Preset con nome e rinomina, «Applica» con un clic e «Annulla», giochi aggiunti dall'utente, giochi aperti proposti con le cartelle probabili, esporta/importa `.jloadout` con trascinamento; poi confronto | Fatto su radici finte (28 novembre 2026); cartelle proposte controllate sui giochi installati del PC reale; gioco aperto proposto con la cartella giusta provato con Elden Ring sul PC reale (28 novembre 2026); **Da verificare** su PC reale: finestre di scelta, trascinamento, trasferimento su un secondo PC, Rainbow Six Siege |
+| M2 · Preset | Preset con nome e rinomina, «Applica» con un clic e «Annulla», giochi aggiunti dall'utente, giochi aperti proposti con le cartelle probabili, esporta/importa `.jloadout` con trascinamento; poi confronto | Fatto su radici finte (28 novembre 2026); cartelle proposte controllate sui giochi installati del PC reale; gioco aperto proposto con la cartella giusta provato con Elden Ring sul PC reale (28 novembre 2026); trascinamento di un `.jloadout` ed esportazione/importazione di Fortnite provati sul PC reale (28 novembre 2026); **Da verificare** su PC reale: trasferimento su un secondo PC, Rainbow Six Siege |
 | M3 · Uscita | Setup, aggiornamento firmato, pagina sul sito, annuncio | Prima versione pubblica (0.1.0) |
 | M4 · Comodità | Snapshot alla chiusura del gioco, cartella cloud, altri giochi integrati, apertura dei `.jloadout` con doppio clic (associazione nel setup) | Versioni successive |
 

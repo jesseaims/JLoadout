@@ -14,6 +14,8 @@ interface Props {
   onExport: (ids: string[]) => void;
   onDelete: (id: string) => void;
   onRemoveGame: () => void;
+  /** Shows the settings folder in Explorer. */
+  onOpenFolder: () => void;
 }
 
 export default function GamePanel(props: Props) {
@@ -173,12 +175,15 @@ export default function GamePanel(props: Props) {
       <h1 id="game-title" className="title">
         {game.name}
       </h1>
-      {custom ? (
-        <p className="lead">
-          {t('Aggiunto da te.')} <span className="mono">{game.folder}</span>
+      <p className="lead">{custom ? t('Aggiunto da te.') : game.notes[getLanguage()]}</p>
+      {game.location && (
+        <p className="location">
+          <span className="mono">{game.location}</span>
+          <button type="button" className="quiet" onClick={props.onOpenFolder}>
+            <Icon name="folder" />
+            {t('Apri cartella')}
+          </button>
         </p>
-      ) : (
-        <p className="lead">{game.notes[getLanguage()]}</p>
       )}
 
       <div className="readouts">
@@ -193,9 +198,9 @@ export default function GamePanel(props: Props) {
           <span className="readout-value">{game.files}</span>
         </div>
         <div className={`readout ${custom ? '' : game.verified ? 'ok' : 'warn'}`}>
-          <span className="readout-label">{t('Percorsi')}</span>
+          <span className="readout-label">{t('Definizione')}</span>
           <span className="readout-value">
-            {custom ? t('Scelti da te') : game.verified ? t('Verificati') : t('Da verificare')}
+            {custom ? t('Scelta da te') : game.verified ? t('Collaudata') : t('Da verificare')}
           </span>
         </div>
         <div className="readout">

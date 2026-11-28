@@ -377,6 +377,7 @@ export default function App() {
                   notify(t('Preset eliminato.'));
                 })
               }
+              onOpenFolder={() => void api.openFolder(game.id).catch(fail)}
               onRemoveGame={() =>
                 void run('remove-game', async () => {
                   await api.removeGame(game.id);

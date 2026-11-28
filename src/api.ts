@@ -9,6 +9,8 @@ export interface GameView {
   notes: { it: string; en: string };
   /** Settings folder of a game added by the user; null for built-in games. */
   folder: string | null;
+  /** Where the settings are on this PC, if found. */
+  location: string | null;
   detected: boolean;
   running: boolean;
   files: number;
@@ -84,6 +86,7 @@ export const api = {
   remove: (game: string, id: string) => invoke<void>('snapshot_delete', { game, id }),
   addGame: (game: NewGame) => invoke<string>('game_add', { ...game }),
   removeGame: (id: string) => invoke<void>('game_remove', { id }),
+  openFolder: (game: string) => invoke<void>('open_folder', { game }),
   pickFolder: () => invoke<string | null>('pick_folder'),
   pickProgram: () => invoke<string | null>('pick_program'),
   /** All presets of the game when `ids` is empty. Resolves to the file name, or null. */

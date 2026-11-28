@@ -267,6 +267,29 @@ pub fn detected(game: &Game, roots: &Roots) -> bool {
     })
 }
 
+/// The folder that holds the game's settings on this PC: the deepest folder
+/// containing every file found, or else the first detection path that exists.
+pub fn location(game: &Game, roots: &Roots, found: &[Found]) -> Option<PathBuf> {
+    let mut parents = found.iter().filter_map(|f| f.abs.parent());
+    if let Some(first) = parents.next() {
+        let mut common = first.to_path_buf();
+        for parent in parents {
+            while !parent.starts_with(&common) {
+                if !common.pop() {
+                    return None;
+                }
+            }
+        }
+        return Some(common);
+    }
+    game.detect.iter().find_map(|location| {
+        let base = base(game, roots, &location.root)?;
+        let segments = split_path(&location.path, false).ok()?;
+        let path = segments.iter().fold(base, |p, s| p.join(s));
+        path.is_dir().then_some(path)
+    })
+}
+
 fn list_dir(dir: &std::path::Path) -> Result<Vec<String>, String> {
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -452,6 +475,10 @@ mod tests {
             ]
         );
         assert!(detected(game, &roots(&dir)));
+        // The folder shown to the user holds every account folder.
+        assert_eq!(location(game, &roots(&dir), &found), Some(docs.clone()));
+        // No settings yet: the detection folder.
+        assert_eq!(location(game, &roots(&dir), &[]), Some(docs));
     }
 
     #[test]

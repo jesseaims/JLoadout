@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "import_file",
     "discover_running",
     "discover_folders",
+    "open_folder",
 ];
 
 fn main() {

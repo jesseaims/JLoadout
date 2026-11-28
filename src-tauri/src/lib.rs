@@ -52,6 +52,8 @@ struct GameView {
     notes: games::Notes,
     /// Settings folder of a game added by the user.
     folder: Option<String>,
+    /// Where the settings are on this PC (for every game), if found.
+    location: Option<String>,
     detected: bool,
     running: bool,
     /// Settings files found now.
@@ -76,10 +78,13 @@ async fn games_list() -> Result<Vec<GameView>, String> {
                     .into_iter()
                     .filter(|m| m.kind == Kind::Manual)
                     .collect();
+                let found = games::scan(&game, &roots).unwrap_or_default();
                 Ok(GameView {
                     detected: games::detected(&game, &roots),
                     running: process::is_running(&game, &running),
-                    files: games::scan(&game, &roots).map(|f| f.len()).unwrap_or(0),
+                    files: found.len(),
+                    location: games::location(&game, &roots, &found)
+                        .map(|p| p.to_string_lossy().into_owned()),
                     snapshots: presets.len(),
                     last: presets.first().map(|m| m.created),
                     id: game.id,
@@ -234,6 +239,25 @@ async fn discover_folders(name: String, path: String) -> Result<Vec<discover::Su
     .await?
 }
 
+/// Opens the game's settings folder in Explorer. The folder is found here, never
+/// taken from the interface.
+#[tauri::command]
+async fn open_folder(game: String) -> Result<(), String> {
+    dialog(move || {
+        let game = games::lookup(&game)?;
+        let roots = Roots::system();
+        let found = games::scan(&game, &roots).unwrap_or_default();
+        let folder = games::location(&game, &roots, &found)
+            .ok_or_else(|| format!("Cartella non trovata: {}", game.name))?;
+        std::process::Command::new("explorer")
+            .arg(&folder)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| format!("Cartella non aperta: {e}"))
+    })
+    .await?
+}
+
 #[tauri::command]
 async fn pick_folder(window: WebviewWindow) -> Result<Option<String>, String> {
     dialog(move || {
@@ -355,7 +379,8 @@ pub fn run() {
             import_pick,
             import_file,
             discover_running,
-            discover_folders
+            discover_folders,
+            open_folder
         ])
         .run(tauri::generate_context!());
     if let Err(err) = result {

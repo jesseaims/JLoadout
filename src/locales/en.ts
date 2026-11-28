@@ -12,6 +12,8 @@ const dictionary: Dictionary = {
   'Aggiungi gioco': 'Add game',
   'Aggiungi {game}': 'Add {game}',
   'Aperti adesso': 'Open now',
+  'Apri cartella': 'Open folder',
+  Collaudata: 'Tested',
   'Aperto, da aggiungere': 'Open, not added yet',
   'Cartelle proposte': 'Proposed folders',
   'Cerco le cartelle delle impostazioni…': 'Looking for the settings folders…',
@@ -62,7 +64,7 @@ const dictionary: Dictionary = {
     'Not found on this PC. If the game is installed, its settings are in a folder JLoadout does not know yet.',
   'Nuovo nome': 'New name',
   'Per esempio Counter-Strike 2': 'For example Counter-Strike 2',
-  Percorsi: 'Paths',
+  Definizione: 'Definition',
   Preset: 'Presets',
   'Preset applicato: {name}.': 'Preset applied: {name}.',
   'Preset eliminato.': 'Preset deleted.',
@@ -86,7 +88,7 @@ const dictionary: Dictionary = {
   'Scegli la cartella dove il gioco salva le impostazioni. JLoadout copia i file che stanno direttamente in quella cartella, non le sottocartelle, e salta sempre i file che sembrano contenere dati di accesso.':
     'Choose the folder where the game saves its settings. JLoadout copies the files directly in that folder, not its subfolders, and always skips files that look like they hold login data.',
   'Scegli…': 'Choose…',
-  'Scelti da te': 'Chosen by you',
+  'Scelta da te': 'Chosen by you',
   'Serve a non applicare un preset mentre il gioco è aperto.':
     'Used to avoid applying a preset while the game is open.',
   Stato: 'Status',
@@ -94,13 +96,13 @@ const dictionary: Dictionary = {
   'Tornate le impostazioni di prima.': 'Previous settings are back.',
   'Tutti i file. Per limitarli: *.ini, *.cfg': 'All files. To limit them: *.ini, *.cfg',
   'Ultimo preset': 'Latest preset',
-  Verificati: 'Verified',
 
   // Backend messages (src/locales/runtime-keys.mjs)
   'Cartella dei dati non trovata (LOCALAPPDATA)': 'Data folder not found (LOCALAPPDATA)',
   'Impostazioni non salvate: {error}': 'Preferences not saved: {error}',
   'Lingua non supportata': 'Unsupported language',
   'Errore interno': 'Internal error',
+  'Cartella non aperta: {error}': 'Folder not opened: {error}',
   'Definizione del gioco non valida: {id} ({detail})': 'Invalid game definition: {id} ({detail})',
   'Gioco sconosciuto: {id}': 'Unknown game: {id}',
   'Percorso non sicuro: {path}': 'Unsafe path: {path}',

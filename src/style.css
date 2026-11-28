@@ -646,6 +646,21 @@ button.apply:hover:not(:disabled) {
   margin: 0 0 4px;
 }
 
+.location {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 0;
+}
+
+.location .mono {
+  min-width: 0;
+}
+
+.location button {
+  flex-shrink: 0;
+}
+
 .mono {
   font-family: var(--mono);
   font-size: 12px;

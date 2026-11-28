@@ -8,6 +8,7 @@ export const RUNTIME_KEYS = [
   'Impostazioni non salvate: {error}',
   'Lingua non supportata',
   'Errore interno',
+  'Cartella non aperta: {error}',
   'Esportazione non riuscita: {error}',
   // games.rs
   'Definizione del gioco non valida: {id} ({detail})',
