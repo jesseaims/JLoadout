@@ -1,0 +1,19 @@
+{
+  "id": "minecraft-java",
+  "name": "Minecraft Java Edition",
+  "verified": false,
+  "process": ["javaw.exe"],
+  "detect": [{ "root": "appdata", "path": ".minecraft/options.txt" }],
+  "files": [
+    {
+      "root": "appdata",
+      "path": ".minecraft",
+      "include": ["options.txt", "optionsof.txt", "optionsshaders.txt"]
+    }
+  ],
+  "exclude": ["launcher_accounts*.json", "launcher_msa_credentials*", "launcher_profiles.json"],
+  "notes": {
+    "it": "Impostazioni del launcher ufficiale: video, audio, controlli e tasti (options.txt), più OptiFine se presente. Launcher alternativi usano cartelle diverse.",
+    "en": "Settings of the official launcher: video, audio, controls and keybinds (options.txt), plus OptiFine if present. Alternative launchers use other folders."
+  }
+}

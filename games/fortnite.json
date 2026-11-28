@@ -1,0 +1,19 @@
+{
+  "id": "fortnite",
+  "name": "Fortnite",
+  "verified": false,
+  "process": ["FortniteClient-Win64-Shipping.exe"],
+  "detect": [{ "root": "localappdata", "path": "FortniteGame/Saved/Config" }],
+  "files": [
+    {
+      "root": "localappdata",
+      "path": "FortniteGame/Saved/Config/WindowsClient",
+      "include": ["GameUserSettings.ini"]
+    }
+  ],
+  "exclude": ["*.log"],
+  "notes": {
+    "it": "Grafica e alcune opzioni locali. Sensibilità, tasti e HUD sono in gran parte salvati sui server di Epic e non vengono copiati.",
+    "en": "Graphics and some local options. Sensitivity, keybinds and HUD are mostly stored on Epic's servers and are not copied."
+  }
+}

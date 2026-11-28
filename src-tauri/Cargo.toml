@@ -1,0 +1,22 @@
+[package]
+name = "jesse_loadout"
+version = "0.0.1"
+description = "Jesse's Loadout — save and restore game settings"
+authors = ["Jesse's Loadout"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+default-run = "jesse_loadout"
+
+[lib]
+name = "jesse_loadout_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+# Two instances would write the same snapshot store at the same time.
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

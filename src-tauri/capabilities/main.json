@@ -1,0 +1,6 @@
+{
+  "identifier": "main",
+  "description": "Main window: the whole interface.",
+  "windows": ["main"],
+  "permissions": ["core:default", "allow-language-get", "allow-language-set"]
+}

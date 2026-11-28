@@ -58,7 +58,12 @@ Percorsi indicativi, **tutti Da verificare** su un PC reale prima di inserirli i
 | Valorant | `%LOCALAPPDATA%\VALORANT\Saved\Config\…\GameUserSettings.ini` | Solo grafica: mirino, sensibilità e tasti stanno sull'account Riot |
 | League of Legends | `<installazione>\Config\` (`game.cfg`, `PersistedSettings.json`) | Parte sincronizzata dal client |
 
-Ordine proposto: CS2, Minecraft e Fortnite nella prima versione (file locali semplici, pubblico ampio), poi gli altri.
+Prima versione, deciso il 28 novembre 2026: **Fortnite, Minecraft Java e Rainbow Six Siege**, i primi giochi su cui provare l'app. Le definizioni sono in `games/` come bozze (`"verified": false`) e diventano supportate dopo il collaudo su PC reale. Poi CS2 e gli altri.
+
+Punti **Da verificare** per i tre giochi:
+- Fortnite: quali impostazioni restano davvero in `GameUserSettings.ini` e quali solo sui server di Epic; se esistono altri file locali utili (per esempio `ClientSettings.Sav`).
+- Minecraft: `javaw.exe` è il processo di qualsiasi programma Java, quindi il controllo «gioco in esecuzione» va rifinito (per esempio con la riga di comando o la finestra); cartelle di launcher alternativi (Prism, CurseForge, Modrinth).
+- Rainbow Six Siege: nome attuale della cartella e del file dopo gli ultimi aggiornamenti, nomi dei processi, cosa contengono le cartelle per account oltre a `GameSettings.ini`.
 
 ## 4. Architettura
 
@@ -74,20 +79,25 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 ### Definizione di un gioco (`games/<id>.json`)
 ```json
 {
-  "id": "cs2",
-  "name": "Counter-Strike 2",
-  "process": ["cs2.exe"],
-  "detect": [{ "steam_app": 730 }],
+  "id": "rainbow-six-siege",
+  "name": "Rainbow Six Siege",
+  "verified": false,
+  "process": ["RainbowSix.exe"],
+  "detect": [{ "root": "documents", "path": "My Games/Rainbow Six - Siege" }],
   "files": [
-    { "root": "steam_userdata", "path": "730/local/cfg", "include": ["*.vcfg", "*.cfg"] },
-    { "root": "steam_app:730", "path": "game/csgo/cfg", "include": ["autoexec.cfg"] }
+    { "root": "documents", "path": "My Games/Rainbow Six - Siege/{account}", "include": ["GameSettings.ini"] }
   ],
+  "exclude": ["*.log"],
   "notes": { "it": "…", "en": "…" }
 }
 ```
-- **Radici** consentite, risolte dal backend: `appdata`, `localappdata`, `documents`, `saved_games`, `steam_userdata`, `steam_app:<id>`, `install:<chiave di registro>`.
-- I percorsi delle definizioni sono **sempre relativi** a una radice: niente `..`, niente percorsi assoluti, niente collegamenti simbolici seguiti fuori dalla radice.
-- Uno schema JSON e un test verificano tutte le definizioni.
+- **Radici** consentite, risolte dal backend: `appdata`, `localappdata`, `documents`, `saved_games`, `steam_userdata`, `steam_app:<id>`, `install:<chiave di registro>`. `documents` va risolta con la cartella nota di Windows, non con `%USERPROFILE%\Documents`, perché OneDrive può spostarla (**Da verificare**).
+- I percorsi delle definizioni sono **sempre relativi** a una radice, con `/` come separatore: niente `..`, niente percorsi assoluti, niente collegamenti simbolici seguiti fuori dalla radice.
+- `{account}`, come segmento intero del percorso, vuol dire «ogni sottocartella è un account» (per esempio Rainbow Six Siege); è l'unico segnaposto ammesso.
+- `detect`: il gioco risulta presente se esiste almeno uno dei percorsi indicati. Il rilevamento tramite Steam (`{ "steam_app": 730 }`) arriverà con il primo gioco Steam.
+- `include` ed `exclude` contengono nomi di file con `*`, non percorsi. `exclude` è obbligatorio e copre i file vicini che possono contenere credenziali.
+- `verified` resta `false` finché i percorsi non sono collaudati su un PC reale; l'interfaccia mostra «Da verificare».
+- Il test `tests/games.test.mjs` verifica tutte le definizioni con queste regole (campi, radici, percorsi, esclusi, nessun file noto per contenere credenziali, note in ogni lingua).
 
 ### Archivio degli snapshot
 - In `%LOCALAPPDATA%\JesseLoadout\snapshots\`, sovrascrivibile con la variabile `JESSE_LOADOUT_DATA` per test e demo.
@@ -121,7 +131,7 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 |---|---|---|
 | M0 · Base | Progetto Tauri, CI, formattazione, traduzioni IT/EN, AGENTS.md | La finestra vuota parte e la CI è verde |
 | M1 · Motore | Definizioni, rilevamento Steam e cartelle, snapshot, archivio, ripristino sicuro, test | Snapshot e ripristino funzionano sulle radici finte |
-| M2 · Interfaccia | Elenco giochi, snapshot, ripristino, confronto, esporta/importa | Collaudo con CS2, Minecraft e Fortnite su PC reale |
+| M2 · Interfaccia | Elenco giochi, snapshot, ripristino, confronto, esporta/importa | Collaudo con Fortnite, Minecraft e Rainbow Six Siege su PC reale |
 | M3 · Uscita | Setup, aggiornamento firmato, pagina sul sito, annuncio | Prima versione pubblica (0.1.0) |
 | M4 · Comodità | Snapshot alla chiusura del gioco, profili, cartella cloud, altri giochi | Versioni successive |
 
@@ -129,4 +139,3 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 - **Nome definitivo** (Jesse's Loadout è provvisorio) e logo.
 - Repository GitHub pubblico da subito o alla prima versione.
 - Pagina sul sito attuale (`jessearchive.it/loadout/`) o sito separato.
-- Elenco dei giochi della prima versione.
