@@ -3,16 +3,17 @@
 //! 2. every file of the snapshot is checked (allowed by the definition, safe
 //!    target path, content matching its hash) before anything is written;
 //! 3. if nothing would change it stops there; otherwise the current state is
-//!    saved as a "before restore" snapshot;
+//!    saved as a "before restore" snapshot (the newest KEEP_BACKUPS are kept);
 //! 4. files are written one by one, atomically; if one fails, the files already
 //!    written go back to their previous content (or are removed if they were new).
 //!
-//! Files on disk that are not in the snapshot are left as they are.
+//! Files on disk that are not in the snapshot are left as they are. `undo` puts
+//! back the state saved by the last restore and removes that backup.
 use crate::fsx;
 use crate::games::{self, Game};
 use crate::process;
 use crate::roots::Roots;
-use crate::store::{Kind, Store};
+use crate::store::{Kind, Store, KEEP_BACKUPS};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fs;
@@ -37,9 +38,28 @@ pub fn restore(
     id: &str,
     running: &HashSet<String>,
 ) -> Result<Outcome, String> {
-    restore_with(store, game, roots, id, running, &mut |path, bytes| {
+    restore_with(store, game, roots, id, running, true, &mut |path, bytes| {
         fsx::write_atomic(path, bytes)
     })
+}
+
+/// Undoes a restore: writes back its "before restore" snapshot without taking a
+/// new one, then deletes it.
+pub fn undo(
+    store: &Store,
+    game: &Game,
+    roots: &Roots,
+    backup: &str,
+    running: &HashSet<String>,
+) -> Result<Outcome, String> {
+    if store.load(&game.id, backup)?.kind != Kind::BeforeRestore {
+        return Err("Snapshot non trovato".into());
+    }
+    let outcome = restore_with(store, game, roots, backup, running, false, &mut |p, b| {
+        fsx::write_atomic(p, b)
+    })?;
+    store.delete(&game.id, backup)?;
+    Ok(outcome)
 }
 
 struct Planned {
@@ -55,6 +75,7 @@ fn restore_with(
     roots: &Roots,
     id: &str,
     running: &HashSet<String>,
+    take_backup: bool,
     write: Writer,
 ) -> Result<Outcome, String> {
     if process::is_running(game, running) {
@@ -70,7 +91,7 @@ fn restore_with(
         if !games::allowed(game, &entry.root, &entry.path) {
             return Err(format!("Snapshot non valido: {}", entry.path));
         }
-        let target = games::target(roots, &entry.root, &entry.path)?;
+        let target = games::target(game, roots, &entry.root, &entry.path)?;
         let bytes = store.get(entry)?;
         let previous = match fs::read(&target) {
             Ok(bytes) => Some(bytes),
@@ -98,14 +119,14 @@ fn restore_with(
         });
     }
 
-    let backup = if games::scan(game, roots)?.is_empty() {
+    let backup = if !take_backup || games::scan(game, roots)?.is_empty() {
         None
     } else {
-        Some(
-            store
-                .snapshot(game, roots, Kind::BeforeRestore, None, None)?
-                .id,
-        )
+        let id = store
+            .snapshot(game, roots, Kind::BeforeRestore, None, None)?
+            .id;
+        store.prune(&game.id, Kind::BeforeRestore, KEEP_BACKUPS)?;
+        Some(id)
     };
 
     let mut written: Vec<&Planned> = Vec::new();
@@ -259,6 +280,7 @@ mod tests {
             &f.roots,
             &saved.id,
             &HashSet::new(),
+            true,
             &mut writer,
         )
         .unwrap_err();
@@ -302,5 +324,42 @@ mod tests {
         let err = restore(&f.store, game(), &f.roots, &saved.id, &HashSet::new()).unwrap_err();
         assert!(err.starts_with("Snapshot danneggiato"), "{err}");
         assert_eq!(f.read("a/GameSettings.ini").as_deref(), Some("current"));
+    }
+
+    #[test]
+    fn undo_puts_back_the_previous_state_and_drops_the_backup() {
+        let f = Fixture::new("undo");
+        put(&f.siege(), "a/GameSettings.ini", "preset");
+        let preset = snap(&f);
+        put(&f.siege(), "a/GameSettings.ini", "mine");
+        let outcome =
+            restore(&f.store, game(), &f.roots, &preset.id, &HashSet::new()).expect("restore");
+        let backup = outcome.backup.expect("backup");
+        assert_eq!(f.read("a/GameSettings.ini").as_deref(), Some("preset"));
+
+        let err = undo(&f.store, game(), &f.roots, &preset.id, &HashSet::new()).unwrap_err();
+        assert_eq!(err, "Snapshot non trovato", "only a backup can be undone");
+        undo(&f.store, game(), &f.roots, &backup, &HashSet::new()).expect("undo");
+        assert_eq!(f.read("a/GameSettings.ini").as_deref(), Some("mine"));
+        let list = f.store.list(&game().id).expect("list");
+        assert_eq!(list.len(), 1, "no new backup, and the old one is gone");
+        assert_eq!(list[0].id, preset.id);
+    }
+
+    #[test]
+    fn backups_are_capped() {
+        let f = Fixture::new("cap");
+        put(&f.siege(), "a/GameSettings.ini", "0");
+        let preset = snap(&f);
+        for i in 1..=KEEP_BACKUPS + 2 {
+            put(&f.siege(), "a/GameSettings.ini", &i.to_string());
+            restore(&f.store, game(), &f.roots, &preset.id, &HashSet::new()).expect("restore");
+        }
+        let list = f.store.list(&game().id).expect("list");
+        let backups = list
+            .iter()
+            .filter(|m| m.kind == Kind::BeforeRestore)
+            .count();
+        assert_eq!(backups, KEEP_BACKUPS);
     }
 }

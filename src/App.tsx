@@ -1,63 +1,79 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, type GameView, type Snapshot } from './api';
-import { LANGUAGES, getLanguage, isLang, locale, setLanguage, t, translateMessage } from './i18n';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
+import { api, type Candidate, type GameView, type Imported, type Snapshot } from './api';
+import AddGame from './AddGame';
+import logo from './assets/logo.png';
+import GamePanel from './GamePanel';
+import { LANGUAGES, getLanguage, isLang, setLanguage, t, translateMessage } from './i18n';
+import { Icon, presetCount } from './ui';
 
 const POLL_MS = 4000;
-const TOAST_MS = 6000;
+const TOAST_MS = 7000;
+const ADD = '+add';
+const IGNORED_KEY = 'jloadout.ignored';
 
-type Toast = { text: string; tone: 'ok' | 'error' };
-type Confirm = { id: string; action: 'restore' | 'delete' };
-
-const fileCount = (n: number) => (n === 1 ? t('1 file') : t('{n} file', { n }));
-const snapshotCount = (n: number) => (n === 1 ? t('1 snapshot') : t('{n} snapshot', { n }));
-
-function formatDate(ms: number) {
-  return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(ms),
-  );
+/** Programs the user said are not games (lowercase names), kept on this PC. */
+function readIgnored(): string[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(IGNORED_KEY) ?? '[]');
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
 }
 
-// Line icons drawn on a 16px grid, stroked with the current text colour.
-const ICONS = {
-  arrow: 'M3 8h10M9 4l4 4-4 4',
-  restore: 'M3 3v4h4M3.5 7A5 5 0 1 1 4 10.5',
-  check: 'M3 8.5l3 3 7-7',
+type Toast = {
+  text: string;
+  tone: 'ok' | 'error';
+  action?: { label: string; run: () => void };
 };
-
-function Icon({ name }: { name: keyof typeof ICONS }) {
-  return (
-    <svg className="icon" viewBox="0 0 16 16" aria-hidden="true">
-      <path d={ICONS[name]} />
-    </svg>
-  );
-}
 
 export default function App() {
   const [games, setGames] = useState<GameView[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [dropping, setDropping] = useState(false);
+  // Running games JLoadout does not know, and the one being added.
+  const [found, setFound] = useState<Candidate[]>([]);
+  const [ignored, setIgnored] = useState<string[]>(readIgnored);
+  const [adding, setAdding] = useState<Candidate | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
+  // The selection when an operation ends (it may have changed meanwhile).
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selected;
 
-  const notify = useCallback((text: string, tone: Toast['tone'] = 'ok') => {
-    setToast({ text, tone });
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), TOAST_MS);
-  }, []);
+  const notify = useCallback(
+    (text: string, tone: Toast['tone'] = 'ok', action?: Toast['action']) => {
+      setToast({ text, tone, action });
+      window.clearTimeout(toastTimer.current);
+      toastTimer.current = window.setTimeout(() => setToast(null), TOAST_MS);
+    },
+    [],
+  );
+  const fail = useCallback((e: unknown) => notify(translateMessage(e), 'error'), [notify]);
 
   const loadGames = useCallback(async () => {
     try {
       const list = await api.games();
       setGames(list);
       setLoadError(null);
-      setSelected((current) => current ?? (list.find((g) => g.detected) ?? list[0])?.id ?? null);
+      setSelected(
+        (current) =>
+          (current === ADD || list.some((g) => g.id === current) ? current : null) ??
+          (list.find((g) => g.detected) ?? list[0])?.id ??
+          null,
+      );
     } catch (e) {
       setLoadError(translateMessage(e));
     }
+    // Games noticed while they run; a failure here only hides the suggestion.
+    api
+      .running()
+      .then(setFound)
+      .catch(() => setFound([]));
   }, []);
 
   const loadSnapshots = useCallback(
@@ -66,10 +82,10 @@ export default function App() {
         setSnapshots(await api.snapshots(game));
       } catch (e) {
         setSnapshots([]);
-        notify(translateMessage(e), 'error');
+        fail(e);
       }
     },
-    [notify],
+    [fail],
   );
 
   // Live status (installed, running, files) while the window is visible.
@@ -81,60 +97,170 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [loadGames]);
 
+  // Presets of the selected game, refreshed too: "In use" follows changes made in
+  // the game.
   useEffect(() => {
-    setConfirm(null);
-    setName('');
-    if (selected) void loadSnapshots(selected);
+    setSnapshots([]);
+    if (!selected || selected === ADD) return;
+    let live = true;
+    void loadSnapshots(selected);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      api
+        .snapshots(selected)
+        .then((list) => {
+          if (live) setSnapshots(list);
+        })
+        .catch(() => {});
+    }, POLL_MS);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
   }, [selected, loadSnapshots]);
 
   const game = games?.find((g) => g.id === selected) ?? null;
+  const newGames = found.filter((c) => !ignored.includes(c.process.toLowerCase()));
 
-  async function run(key: string, work: () => Promise<string>) {
+  const startAdding = (candidate: Candidate | null) => {
+    setAdding(candidate);
+    setSelected(ADD);
+  };
+
+  const ignore = (candidate: Candidate) => {
+    const next = [...ignored, candidate.process.toLowerCase()];
+    setIgnored(next);
+    try {
+      localStorage.setItem(IGNORED_KEY, JSON.stringify(next));
+    } catch {
+      // Not saved: it shows up again next time.
+    }
+    setAdding(null);
+    setSelected(games?.[0]?.id ?? null);
+  };
+
+  /** Runs one operation; resolves to false if it failed. */
+  async function run(key: string, work: () => Promise<void>): Promise<boolean> {
     setBusy(key);
     try {
-      notify(await work());
+      await work();
+      return true;
     } catch (e) {
-      notify(translateMessage(e), 'error');
+      fail(e);
+      return false;
     } finally {
       setBusy(null);
-      setConfirm(null);
-      if (selected) await loadSnapshots(selected);
       await loadGames();
+      const now = selectedRef.current;
+      if (now && now !== ADD) {
+        // Quiet refresh: the game may have just been removed.
+        await api
+          .snapshots(now)
+          .then((list) => {
+            if (selectedRef.current === now) setSnapshots(list);
+          })
+          .catch(() => {});
+      }
     }
   }
 
-  const save = (g: GameView) =>
-    run('save', async () => {
-      const snap = await api.create(g.id, name);
-      setName('');
-      return t('Snapshot salvato: {files}.', { files: fileCount(snap.files.length) });
+  const imported = useCallback(
+    (result: Imported) => {
+      setSelected(result.game);
+      notify(
+        result.added === 0
+          ? t('Questi preset di {game} ci sono già.', { game: result.name })
+          : result.added === 1
+            ? t('Importato 1 preset per {game}.', { game: result.name })
+            : t('Importati {n} preset per {game}.', { n: result.added, game: result.name }),
+      );
+      void loadGames();
+      void loadSnapshots(result.game);
+    },
+    [notify, loadGames, loadSnapshots],
+  );
+
+  const importPick = async () => {
+    try {
+      const result = await api.importPick();
+      if (result) imported(result);
+    } catch (e) {
+      fail(e);
+    }
+  };
+
+  // Dropping .jloadout files anywhere on the window imports them.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    getCurrentWebview()
+      .onDragDropEvent(async (event) => {
+        const kind = event.payload.type;
+        if (kind === 'enter' || kind === 'over') setDropping(true);
+        else if (kind === 'leave') setDropping(false);
+        else if (kind === 'drop') {
+          setDropping(false);
+          for (const path of event.payload.paths) {
+            try {
+              imported(await api.importFile(path));
+            } catch (e) {
+              fail(e);
+            }
+          }
+        }
+      })
+      .then((unlisten) => {
+        if (cancelled) unlisten();
+        else stop = unlisten;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, [imported, fail]);
+
+  const apply = (g: GameView, snap: Snapshot) =>
+    run(`apply:${snap.id}`, async () => {
+      const outcome = await api.restore(g.id, snap.id);
+      if (outcome.changed.length === 0) {
+        notify(t('Niente da cambiare: le impostazioni sono già queste.'));
+        return;
+      }
+      const backup = outcome.backup;
+      notify(
+        t('Preset applicato: {name}.', { name: snap.name ?? t('Prima del ripristino') }),
+        'ok',
+        backup
+          ? {
+              label: t('Annulla'),
+              run: () =>
+                void run('undo', async () => {
+                  await api.undo(g.id, backup);
+                  notify(t('Tornate le impostazioni di prima.'));
+                }),
+            }
+          : undefined,
+      );
     });
 
-  const restore = (g: GameView, id: string) =>
-    run(`restore:${id}`, async () => {
-      const outcome = await api.restore(g.id, id);
-      const n = outcome.changed.length;
-      if (n === 0) return t('Niente da cambiare: le impostazioni sono già queste.');
-      return n === 1
-        ? t('Impostazioni ripristinate: 1 file cambiato.')
-        : t('Impostazioni ripristinate: {n} file cambiati.', { n });
-    });
-
-  const remove = (g: GameView, id: string) =>
-    run(`delete:${id}`, async () => {
-      await api.remove(g.id, id);
-      return t('Snapshot eliminato.');
+  const exportPresets = (g: GameView, ids: string[]) =>
+    run('export', async () => {
+      const file = await api.exportPresets(g.id, ids);
+      if (file) notify(t('Esportato in {file}.', { file }));
     });
 
   return (
     <div className="shell">
       <aside className="rail">
         <div className="brand" aria-label="JLoadout">
-          <span className="brand-mark">J</span>Loadout
+          <img className="brand-logo" src={logo} alt="" width={28} height={28} />
+          <span>
+            <span className="brand-mark">J</span>Loadout
+          </span>
         </div>
         <nav className="games" aria-labelledby="games-label">
           <p id="games-label" className="eyebrow">
-            <span aria-hidden="true" />
             {t('Giochi')}
           </p>
           {games?.map((g) => (
@@ -154,17 +280,44 @@ export default function App() {
                 {g.running
                   ? t('In esecuzione')
                   : g.detected
-                    ? snapshotCount(g.snapshots)
+                    ? presetCount(g.snapshots)
                     : t('Non trovato')}
               </span>
             </button>
           ))}
+          {newGames.length > 0 && <p className="eyebrow found-label">{t('Aperti adesso')}</p>}
+          {newGames.map((c) => (
+            <button
+              key={c.path}
+              type="button"
+              className="game found"
+              aria-current={selected === ADD && adding?.path === c.path ? 'true' : undefined}
+              onClick={() => startAdding(c)}
+            >
+              <span className="game-name">{c.name}</span>
+              <span className="game-meta live">
+                <span className="dot live" aria-hidden="true" />
+                {t('Aperto, da aggiungere')}
+              </span>
+            </button>
+          ))}
+          <button
+            type="button"
+            className="game add"
+            aria-current={selected === ADD && !adding ? 'true' : undefined}
+            onClick={() => startAdding(null)}
+          >
+            <span className="game-name">
+              <Icon name="plus" />
+              {t('Aggiungi gioco')}
+            </span>
+          </button>
         </nav>
         <div className="rail-foot">
-          <span className="pill">
-            <span className="dot live-static" aria-hidden="true" />
-            {t('Tutto in locale')}
-          </span>
+          <button type="button" className="import" onClick={() => void importPick()}>
+            <Icon name="import" />
+            {t('Importa preset')}
+          </button>
           <label className="language">
             <span>{t('Lingua')}</span>
             <select
@@ -185,224 +338,91 @@ export default function App() {
 
       <main className="stage">
         {loadError && <p className="note error">{loadError}</p>}
-        {game && (
-          <GamePanel
-            key={game.id}
-            game={game}
-            snapshots={snapshots}
-            name={name}
-            setName={setName}
-            busy={busy}
-            confirm={confirm}
-            setConfirm={setConfirm}
-            onSave={() => void save(game)}
-            onRestore={(id) => void restore(game, id)}
-            onDelete={(id) => void remove(game, id)}
+        {selected === ADD ? (
+          <AddGame
+            key={adding?.path ?? 'manual'}
+            found={adding}
+            onIgnore={adding ? () => ignore(adding) : undefined}
+            onAdded={(id, name) => {
+              setAdding(null);
+              notify(t('{game} aggiunto.', { game: name }));
+              setSelected(id);
+              void loadGames();
+            }}
+            onCancel={() => {
+              setAdding(null);
+              setSelected(games?.[0]?.id ?? null);
+            }}
+            onError={(text) => notify(text, 'error')}
           />
+        ) : (
+          game && (
+            <GamePanel
+              key={game.id}
+              game={game}
+              snapshots={snapshots}
+              busy={busy}
+              onSave={(name) =>
+                run('save', async () => {
+                  const snap = await api.create(game.id, name);
+                  notify(t('Preset salvato: {name}.', { name: snap.name ?? '' }));
+                })
+              }
+              onApply={(snap) => void apply(game, snap)}
+              onRename={(id, name) =>
+                run('rename', async () => {
+                  await api.rename(game.id, id, name);
+                })
+              }
+              onExport={(ids) => void exportPresets(game, ids)}
+              onDelete={(id) =>
+                void run('delete', async () => {
+                  await api.remove(game.id, id);
+                  notify(t('Preset eliminato.'));
+                })
+              }
+              onOpenFolder={() => void api.openFolder(game.id).catch(fail)}
+              onRemoveGame={() =>
+                void run('remove-game', async () => {
+                  await api.removeGame(game.id);
+                  notify(t('{game} rimosso.', { game: game.name }));
+                  setSelected(null);
+                })
+              }
+            />
+          )
         )}
       </main>
+
+      {dropping && (
+        <div className="drop" aria-hidden="true">
+          <div className="drop-box">
+            <Icon name="import" />
+            {t('Rilascia per importare i preset')}
+          </div>
+        </div>
+      )}
 
       <div className="toast-region" aria-live="polite">
         {toast && (
           <div className={`toast ${toast.tone}`}>
             {toast.tone === 'ok' && <Icon name="check" />}
-            {toast.text}
+            <span>{toast.text}</span>
+            {toast.action && (
+              <button
+                type="button"
+                className="toast-action"
+                onClick={() => {
+                  setToast(null);
+                  toast.action?.run();
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
         )}
       </div>
     </div>
-  );
-}
-
-interface PanelProps {
-  game: GameView;
-  snapshots: Snapshot[];
-  name: string;
-  setName: (value: string) => void;
-  busy: string | null;
-  confirm: Confirm | null;
-  setConfirm: (value: Confirm | null) => void;
-  onSave: () => void;
-  onRestore: (id: string) => void;
-  onDelete: (id: string) => void;
-}
-
-function Readout({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className={`readout${tone ? ` ${tone}` : ''}`}>
-      <span className="readout-label">{label}</span>
-      <span className="readout-value">{value}</span>
-    </div>
-  );
-}
-
-function GamePanel(props: PanelProps) {
-  const { game, snapshots, busy, confirm } = props;
-  const notes = game.notes[getLanguage()];
-  const canSave = game.files > 0 && !busy;
-
-  return (
-    <section className="panel" aria-labelledby="game-title">
-      <div className="hero">
-        <div className="hero-copy">
-          <h1 id="game-title" className="title">
-            {game.name}
-          </h1>
-          <p className="lead">{notes}</p>
-        </div>
-      </div>
-
-      <div className="readouts">
-        <Readout
-          label={t('Stato')}
-          value={
-            game.running ? t('In esecuzione') : game.detected ? t('Rilevato') : t('Non trovato')
-          }
-          tone={game.running ? 'live' : game.detected ? 'ok' : undefined}
-        />
-        <Readout label={t('File')} value={String(game.files)} />
-        <Readout
-          label={t('Percorsi')}
-          value={game.verified ? t('Verificati') : t('Da verificare')}
-          tone={game.verified ? 'ok' : 'warn'}
-        />
-        <Readout
-          label={t('Ultimo snapshot')}
-          value={snapshots[0] ? formatDate(snapshots[0].created) : '—'}
-        />
-      </div>
-
-      {!game.detected ? (
-        <p className="note">
-          {t(
-            'Non trovato su questo PC. Se il gioco è installato, le sue impostazioni sono in una cartella che JLoadout non conosce ancora.',
-          )}
-        </p>
-      ) : game.files === 0 ? (
-        <p className="note">
-          {t(
-            'Il gioco è installato ma non ha ancora file di impostazioni: avvialo una volta e cambia un’opzione.',
-          )}
-        </p>
-      ) : (
-        <form
-          className="save"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (canSave) props.onSave();
-          }}
-        >
-          <span className="field">
-            <input
-              value={props.name}
-              maxLength={80}
-              onChange={(e) => props.setName(e.target.value)}
-              placeholder={t('Nome dello snapshot (facoltativo)')}
-              aria-label={t('Nome dello snapshot (facoltativo)')}
-            />
-          </span>
-          <button type="submit" className="primary" disabled={!canSave}>
-            {busy === 'save' ? t('Salvataggio…') : t('Salva le impostazioni')}
-            <Icon name="arrow" />
-          </button>
-        </form>
-      )}
-
-      <div className="section-head">
-        <h2>{t('Snapshot salvati')}</h2>
-        <span className="section-count">{snapshotCount(snapshots.length)}</span>
-      </div>
-      {snapshots.length === 0 ? (
-        <p className="empty">
-          {t(
-            'Nessuno snapshot. Salva le impostazioni attuali per poterle ripristinare quando vuoi.',
-          )}
-        </p>
-      ) : (
-        <ol className="timeline">
-          {snapshots.map((snap) => {
-            const asking = confirm?.id === snap.id ? confirm.action : null;
-            return (
-              <li key={snap.id} className={`snap${asking ? ' asking' : ''}`}>
-                <span className="node" aria-hidden="true" />
-                <div className="snap-body">
-                  <div className="snap-head">
-                    <span className="snap-name">{snap.name ?? t('Senza nome')}</span>
-                    {snap.kind === 'before_restore' && (
-                      <span className="tag">{t('Prima del ripristino')}</span>
-                    )}
-                  </div>
-                  <div className="snap-meta">
-                    <time dateTime={new Date(snap.created).toISOString()}>
-                      {formatDate(snap.created)}
-                    </time>
-                    <details>
-                      <summary>{fileCount(snap.files.length)}</summary>
-                      <ul className="paths">
-                        {snap.files.map((f) => (
-                          <li key={`${f.root}/${f.path}`}>{f.path}</li>
-                        ))}
-                      </ul>
-                    </details>
-                  </div>
-                  {asking && (
-                    <p className="ask">
-                      {asking === 'restore'
-                        ? t(
-                            'Ripristinare questo snapshot? Le impostazioni attuali vengono salvate prima.',
-                          )
-                        : t('Eliminare questo snapshot? Non si può annullare.')}
-                    </p>
-                  )}
-                </div>
-                <div className="snap-actions">
-                  {asking ? (
-                    <>
-                      <button
-                        type="button"
-                        className={asking === 'delete' ? 'danger' : 'primary'}
-                        disabled={!!busy}
-                        onClick={() =>
-                          asking === 'restore' ? props.onRestore(snap.id) : props.onDelete(snap.id)
-                        }
-                      >
-                        {asking === 'restore' ? t('Ripristina') : t('Elimina')}
-                      </button>
-                      <button type="button" onClick={() => props.setConfirm(null)}>
-                        {t('Annulla')}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        disabled={!!busy || game.running}
-                        title={
-                          game.running
-                            ? t('Chiudi {game} per ripristinare.', { game: game.name })
-                            : undefined
-                        }
-                        onClick={() => props.setConfirm({ id: snap.id, action: 'restore' })}
-                      >
-                        <Icon name="restore" />
-                        {t('Ripristina')}
-                      </button>
-                      <button
-                        type="button"
-                        className="quiet"
-                        disabled={!!busy}
-                        onClick={() => props.setConfirm({ id: snap.id, action: 'delete' })}
-                      >
-                        {t('Elimina')}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
   );
 }

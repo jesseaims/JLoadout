@@ -1,7 +1,7 @@
 {
   "id": "rainbow-six-siege",
   "name": "Rainbow Six Siege",
-  "verified": false,
+  "verified": true,
   "process": ["RainbowSix.exe", "RainbowSix_BE.exe", "RainbowSix_Vulkan.exe"],
   "detect": [{ "root": "documents", "path": "My Games/Rainbow Six - Siege" }],
   "files": [

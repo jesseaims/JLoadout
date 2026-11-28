@@ -22,7 +22,13 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Content hash of the snapshot files (deduplication and integrity check).
 sha2 = "0.10"
+# File contents inside an exported .jloadout (same crate as Jesse's Archive).
+base64 = "0.22"
+# Native Open/Save dialogs: settings folder of an added game, export, import
+# (same crate as Jesse's Archive).
+rfd = "0.15"
 
 [target.'cfg(windows)'.dependencies]
-# Known folders (Documents, Saved Games) and the list of running processes.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_Shell"] }
+# Known folders (Documents, Saved Games), the list of running processes and the
+# path of their executables (games not known yet).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Com", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_UI_Shell"] }

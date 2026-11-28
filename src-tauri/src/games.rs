@@ -14,6 +14,9 @@ pub const ACCOUNT: &str = "{account}";
 /// Roots the backend can resolve (roots.rs). A definition using another root fails
 /// the tests until its resolution is implemented.
 pub const ROOTS: [&str; 4] = ["appdata", "localappdata", "documents", "saved_games"];
+/// Root of a game added by the user: the parent of the folder they chose
+/// (`Game::folder`), so its files sit under one relative folder like every root.
+pub const CUSTOM: &str = "custom";
 /// Larger files are not settings: they are skipped by the scan.
 pub const MAX_FILE: u64 = 16 * 1024 * 1024;
 
@@ -40,6 +43,9 @@ pub struct Game {
     pub files: Vec<FileSet>,
     pub exclude: Vec<String>,
     pub notes: Notes,
+    /// Absolute settings folder of a game added by the user (root `custom`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -99,6 +105,34 @@ pub fn find(id: &str) -> Result<&'static Game, String> {
         .ok_or_else(|| format!("Gioco sconosciuto: {id}"))
 }
 
+/// Built-in games followed by the ones the user added.
+pub fn catalog() -> Result<Vec<Game>, String> {
+    let mut games = all()?.to_vec();
+    games.extend(crate::custom::load_all()?);
+    Ok(games)
+}
+
+/// A built-in game or one the user added.
+pub fn lookup(id: &str) -> Result<Game, String> {
+    if let Ok(game) = find(id) {
+        return Ok(game.clone());
+    }
+    crate::custom::load_all()?
+        .into_iter()
+        .find(|g| g.id == id)
+        .ok_or_else(|| format!("Gioco sconosciuto: {id}"))
+}
+
+/// Base folder of a root for `game`: a system root, or for `custom` the parent of
+/// the folder the user chose.
+pub fn base(game: &Game, roots: &Roots, root: &str) -> Option<PathBuf> {
+    if root == CUSTOM {
+        let folder = PathBuf::from(game.folder.as_deref()?);
+        return folder.parent().map(PathBuf::from);
+    }
+    roots.get(root).map(PathBuf::from)
+}
+
 /// A single folder or file name that is safe on Windows and cannot leave its parent.
 pub fn check_segment(segment: &str) -> Result<(), String> {
     let bad = segment.is_empty()
@@ -135,8 +169,8 @@ fn check_pattern(pattern: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn check_root(root: &str) -> Result<(), String> {
-    if ROOTS.contains(&root) {
+fn check_root(game: &Game, root: &str) -> Result<(), String> {
+    if ROOTS.contains(&root) || (root == CUSTOM && game.folder.is_some()) {
         Ok(())
     } else {
         Err(format!("radice sconosciuta: {root}"))
@@ -153,8 +187,18 @@ pub fn validate(game: &Game) -> Result<(), String> {
     if !id_ok || game.name.trim().is_empty() {
         return Err("id o nome".into());
     }
-    if game.process.is_empty() || game.detect.is_empty() || game.files.is_empty() {
+    // A game added by the user may leave out its process name.
+    if (game.process.is_empty() && game.folder.is_none())
+        || game.detect.is_empty()
+        || game.files.is_empty()
+    {
         return Err("process, detect e files non possono essere vuoti".into());
+    }
+    if let Some(folder) = &game.folder {
+        let path = std::path::Path::new(folder);
+        if !path.is_absolute() || path.parent().is_none() {
+            return Err("cartella non valida".into());
+        }
     }
     if game.exclude.is_empty() {
         return Err("exclude è obbligatorio".into());
@@ -166,11 +210,11 @@ pub fn validate(game: &Game) -> Result<(), String> {
         }
     }
     for location in &game.detect {
-        check_root(&location.root)?;
+        check_root(game, &location.root)?;
         split_path(&location.path, false)?;
     }
     for set in &game.files {
-        check_root(&set.root)?;
+        check_root(game, &set.root)?;
         split_path(&set.path, true)?;
         if set.include.is_empty() {
             return Err("include vuoto".into());
@@ -215,16 +259,34 @@ fn wanted(game: &Game, set: &FileSet, name: &str) -> bool {
 /// True if any detection path exists on this PC.
 pub fn detected(game: &Game, roots: &Roots) -> bool {
     game.detect.iter().any(|location| {
-        roots.get(&location.root).is_some_and(|base| {
+        base(game, roots, &location.root).is_some_and(|base| {
             split_path(&location.path, false)
-                .map(|segments| {
-                    segments
-                        .iter()
-                        .fold(base.to_path_buf(), |p, s| p.join(s))
-                        .exists()
-                })
+                .map(|segments| segments.iter().fold(base, |p, s| p.join(s)).exists())
                 .unwrap_or(false)
         })
+    })
+}
+
+/// The folder that holds the game's settings on this PC: the deepest folder
+/// containing every file found, or else the first detection path that exists.
+pub fn location(game: &Game, roots: &Roots, found: &[Found]) -> Option<PathBuf> {
+    let mut parents = found.iter().filter_map(|f| f.abs.parent());
+    if let Some(first) = parents.next() {
+        let mut common = first.to_path_buf();
+        for parent in parents {
+            while !parent.starts_with(&common) {
+                if !common.pop() {
+                    return None;
+                }
+            }
+        }
+        return Some(common);
+    }
+    game.detect.iter().find_map(|location| {
+        let base = base(game, roots, &location.root)?;
+        let segments = split_path(&location.path, false).ok()?;
+        let path = segments.iter().fold(base, |p, s| p.join(s));
+        path.is_dir().then_some(path)
     })
 }
 
@@ -254,11 +316,11 @@ fn list_dir(dir: &std::path::Path) -> Result<Vec<String>, String> {
 pub fn scan(game: &Game, roots: &Roots) -> Result<Vec<Found>, String> {
     let mut found = Vec::new();
     for set in &game.files {
-        let Some(base) = roots.get(&set.root) else {
+        let Some(base) = base(game, roots, &set.root) else {
             continue;
         };
         // Folders reached so far, with their path relative to the root.
-        let mut dirs: Vec<(PathBuf, Vec<String>)> = vec![(base.to_path_buf(), Vec::new())];
+        let mut dirs: Vec<(PathBuf, Vec<String>)> = vec![(base, Vec::new())];
         for segment in split_path(&set.path, true)? {
             let mut next = Vec::new();
             for (dir, rel) in dirs {
@@ -327,10 +389,9 @@ pub fn allowed(game: &Game, root: &str, path: &str) -> bool {
 
 /// Absolute path of a file to restore. Folders already on disk must be real folders
 /// (no links that could lead outside the root); missing ones are created later.
-pub fn target(roots: &Roots, root: &str, path: &str) -> Result<PathBuf, String> {
+pub fn target(game: &Game, roots: &Roots, root: &str, path: &str) -> Result<PathBuf, String> {
     let unsafe_path = || format!("Percorso non sicuro: {path}");
-    let base = roots.get(root).ok_or_else(unsafe_path)?;
-    let mut abs = base.to_path_buf();
+    let mut abs = base(game, roots, root).ok_or_else(unsafe_path)?;
     for segment in split_path(path, false)? {
         abs.push(segment);
         if let Ok(meta) = fs::symlink_metadata(&abs) {
@@ -414,6 +475,10 @@ mod tests {
             ]
         );
         assert!(detected(game, &roots(&dir)));
+        // The folder shown to the user holds every account folder.
+        assert_eq!(location(game, &roots(&dir), &found), Some(docs.clone()));
+        // No settings yet: the detection folder.
+        assert_eq!(location(game, &roots(&dir), &[]), Some(docs));
     }
 
     #[test]
@@ -503,6 +568,6 @@ mod tests {
         let game = find("rainbow-six-siege").expect("game");
         assert!(scan(game, &roots(&dir)).expect("scan").is_empty());
         let rel = "My Games/Rainbow Six - Siege/linked/GameSettings.ini";
-        assert!(target(&roots(&dir), "documents", rel).is_err());
+        assert!(target(game, &roots(&dir), "documents", rel).is_err());
     }
 }

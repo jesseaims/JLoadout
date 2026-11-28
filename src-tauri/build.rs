@@ -9,9 +9,24 @@ const COMMANDS: &[&str] = &[
     "snapshot_create",
     "snapshot_restore",
     "snapshot_delete",
+    "game_add",
+    "game_remove",
+    "pick_folder",
+    "pick_program",
+    "snapshot_rename",
+    "snapshot_undo",
+    "export_presets",
+    "import_pick",
+    "import_file",
+    "discover_running",
+    "discover_folders",
+    "open_folder",
 ];
 
 fn main() {
+    // The icon is embedded in the program: rebuild when it changes (cargo would
+    // otherwise reuse the old one).
+    println!("cargo:rerun-if-changed=icon.ico");
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

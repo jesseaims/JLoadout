@@ -2,9 +2,9 @@
 
 App desktop per Windows che salva e ripristina le impostazioni dei giochi (sensibilità, mirino, keybind, grafica, autoexec): tutto in locale, senza account.
 
-**Stato:** tappa M1. L'app trova le impostazioni dei giochi, le salva in snapshot e le ripristina in modo sicuro (prima salva lo stato attuale, annulla tutto se una scrittura fallisce, rifiuta se il gioco è aperto). Confronto ed esporta/importa arrivano con M2. Il piano è in [docs/PLAN.md](docs/PLAN.md).
+**Stato:** tappa M2. Per ogni gioco salvi le impostazioni come **preset** con un nome, li rinomini, li elimini e passi da uno all'altro con **Applica** (un clic, con «Annulla» subito dopo). L'app rifiuta se il gioco è aperto, salva sempre lo stato di prima e annulla tutto se una scrittura fallisce. Puoi **aggiungere altri giochi**: quando ne apri uno che JLoadout non conosce, compare in «Aperti adesso» con la cartella delle impostazioni già proposta, ed **esportare** i preset in un file `.jloadout` da importare su un altro PC trascinandolo sulla finestra. Il piano è in [docs/PLAN.md](docs/PLAN.md).
 
-Primi giochi: Fortnite e Minecraft Java (collaudati su un PC reale) e Rainbow Six Siege (ancora **Da verificare**), vedi [games/](games/).
+Primi giochi: Fortnite, Minecraft Java e Rainbow Six Siege, tutti e tre collaudati su un PC reale, vedi [games/](games/).
 
 ## Sviluppo
 

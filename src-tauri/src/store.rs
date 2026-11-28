@@ -9,13 +9,17 @@ use crate::fsx;
 use crate::games::{self, Game};
 use crate::roots::Roots;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
 pub const FORMAT: u32 = 1;
-const NAME_MAX: usize = 80;
+pub const NAME_MAX: usize = 80;
 const NOTE_MAX: usize = 1000;
+/// A snapshot with more files is refused: the folder is not a settings folder.
+pub const MAX_FILES: usize = 500;
+/// "Before restore" snapshots kept per game; older ones are removed.
+pub const KEEP_BACKUPS: usize = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -60,7 +64,7 @@ fn is_id(value: &str) -> bool {
     !value.is_empty() && value.len() <= 32 && value.bytes().all(|b| b.is_ascii_digit() || b == b'-')
 }
 
-fn clean(text: Option<String>, max: usize) -> Option<String> {
+pub fn clean(text: Option<String>, max: usize) -> Option<String> {
     let text = text?.trim().to_string();
     (!text.is_empty()).then(|| text.chars().take(max).collect())
 }
@@ -210,6 +214,72 @@ impl Store {
         }
     }
 
+    /// Gives a snapshot a new name.
+    pub fn rename(&self, game: &str, id: &str, name: &str) -> Result<Manifest, String> {
+        let mut manifest = self.load(game, id)?;
+        manifest.name =
+            Some(clean(Some(name.to_string()), NAME_MAX).ok_or("Nome mancante".to_string())?);
+        self.save(&manifest)?;
+        Ok(manifest)
+    }
+
+    /// Keeps the newest `keep` snapshots of `kind`, removing the older ones.
+    pub fn prune(&self, game: &str, kind: Kind, keep: usize) -> Result<(), String> {
+        let old: Vec<Manifest> = self
+            .list(game)?
+            .into_iter()
+            .filter(|m| m.kind == kind)
+            .skip(keep)
+            .collect();
+        for manifest in &old {
+            fs::remove_file(self.manifests(game).join(format!("{}.json", manifest.id)))
+                .map_err(|e| format!("Snapshot non eliminato: {e}"))?;
+        }
+        if !old.is_empty() {
+            self.collect_garbage();
+        }
+        Ok(())
+    }
+
+    /// Removes every snapshot of a game.
+    pub fn remove_game(&self, game: &str) -> Result<(), String> {
+        games::check_segment(game)?;
+        match fs::remove_dir_all(self.manifests(game)) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(format!("Snapshot non eliminato: {e}")),
+        }
+        self.collect_garbage();
+        Ok(())
+    }
+
+    /// Adds a snapshot whose contents are already in memory (import).
+    pub fn add(
+        &self,
+        game: &str,
+        created: u64,
+        name: Option<String>,
+        files: Vec<(Entry, Vec<u8>)>,
+    ) -> Result<Manifest, String> {
+        let mut entries = Vec::with_capacity(files.len());
+        for (entry, bytes) in files {
+            let sha256 = self.put(&bytes)?;
+            entries.push(Entry { sha256, ..entry });
+        }
+        let manifest = Manifest {
+            format: FORMAT,
+            id: self.new_id(game, created),
+            game: game.to_string(),
+            created,
+            kind: Kind::Manual,
+            name: clean(name, NAME_MAX),
+            note: None,
+            files: entries,
+        };
+        self.save(&manifest)?;
+        Ok(manifest)
+    }
+
     fn new_id(&self, game: &str, created: u64) -> String {
         let base = created.to_string();
         let mut id = base.clone();
@@ -234,6 +304,12 @@ impl Store {
         if found.is_empty() {
             return Err(format!(
                 "Nessun file di impostazioni trovato per {}.",
+                game.name
+            ));
+        }
+        if found.len() > MAX_FILES {
+            return Err(format!(
+                "Troppi file nella cartella di {}: scegli la cartella delle sole impostazioni.",
                 game.name
             ));
         }
@@ -263,6 +339,28 @@ impl Store {
         self.save(&manifest)?;
         Ok(manifest)
     }
+}
+
+/// Hash of each settings file of `game` on disk now, by (root, path).
+pub fn current(game: &Game, roots: &Roots) -> HashMap<(String, String), String> {
+    games::scan(game, roots)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|f| {
+            let bytes = fs::read(&f.abs).ok()?;
+            Some(((f.root, f.path), fsx::sha256(&bytes)))
+        })
+        .collect()
+}
+
+/// True if every file of the snapshot is on disk with the same content: applying
+/// it would change nothing.
+pub fn in_use(manifest: &Manifest, current: &HashMap<(String, String), String>) -> bool {
+    !manifest.files.is_empty()
+        && manifest
+            .files
+            .iter()
+            .all(|f| current.get(&(f.root.clone(), f.path.clone())) == Some(&f.sha256))
 }
 
 #[cfg(test)]
@@ -391,5 +489,50 @@ mod tests {
         for bad in ["../x", "", "a b", "..\\..\\x"] {
             assert!(store.load(&game.id, bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn rename_prune_in_use_and_remove_game() {
+        let dir = TempDir::new("presets");
+        let store = Store::open(dir.path().join("store"));
+        let roots = roots(&dir);
+        let mc = dir.path().join("pc/appdata/.minecraft");
+        let game = find("minecraft-java").expect("game");
+        put(&mc, "options.txt", "fov:70");
+        let a = store
+            .snapshot(game, &roots, Kind::Manual, Some("A".into()), None)
+            .expect("a");
+
+        let renamed = store
+            .rename(&game.id, &a.id, "  Competitivo ")
+            .expect("rename");
+        assert_eq!(renamed.name.as_deref(), Some("Competitivo"));
+        assert_eq!(store.load(&game.id, &a.id).expect("load"), renamed);
+        assert_eq!(
+            store.rename(&game.id, &a.id, "  ").unwrap_err(),
+            "Nome mancante"
+        );
+
+        assert!(in_use(&a, &current(game, &roots)));
+        put(&mc, "options.txt", "fov:90");
+        assert!(!in_use(&a, &current(game, &roots)));
+
+        for _ in 0..4 {
+            store
+                .snapshot(game, &roots, Kind::BeforeRestore, None, None)
+                .expect("backup");
+        }
+        store
+            .prune(&game.id, Kind::BeforeRestore, 2)
+            .expect("prune");
+        let list = store.list(&game.id).expect("list");
+        let count = |kind| list.iter().filter(|m| m.kind == kind).count();
+        assert_eq!(count(Kind::BeforeRestore), 2);
+        assert_eq!(count(Kind::Manual), 1);
+
+        store.remove_game(&game.id).expect("remove");
+        assert!(store.list(&game.id).expect("list").is_empty());
+        assert_eq!(objects(&dir), 0);
+        assert!(store.remove_game("../x").is_err());
     }
 }
