@@ -10,6 +10,15 @@
     "allow-snapshots-list",
     "allow-snapshot-create",
     "allow-snapshot-restore",
-    "allow-snapshot-delete"
+    "allow-snapshot-delete",
+    "allow-game-add",
+    "allow-game-remove",
+    "allow-pick-folder",
+    "allow-pick-program",
+    "allow-snapshot-rename",
+    "allow-snapshot-undo",
+    "allow-export-presets",
+    "allow-import-pick",
+    "allow-import-file"
   ]
 }

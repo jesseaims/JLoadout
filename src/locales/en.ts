@@ -3,47 +3,85 @@ import type { Dictionary } from '../i18n';
 // English. Keys are the Italian source strings (see src/i18n.ts).
 const dictionary: Dictionary = {
   // Interface
+  '{game} aggiunto.': '{game} added.',
+  '{game} rimosso.': '{game} removed.',
   '1 file': '1 file',
   '{n} file': '{n} files',
-  '1 snapshot': '1 snapshot',
-  '{n} snapshot': '{n} snapshots',
+  '1 preset': '1 preset',
+  '{n} preset': '{n} presets',
+  'Aggiungi gioco': 'Add game',
+  'Aggiungi un gioco': 'Add a game',
+  'Aggiunto da te.': 'Added by you.',
   Annulla: 'Cancel',
-  'Chiudi {game} per ripristinare.': 'Close {game} to restore.',
+  Applica: 'Apply',
+  'Applico…': 'Applying…',
+  'Cartella delle impostazioni': 'Settings folder',
+  'Chiudi {game} per applicare un preset.': 'Close {game} to apply a preset.',
+  'Copie automatiche': 'Automatic copies',
   'Da verificare': 'To be verified',
   Elimina: 'Delete',
+  'Eliminare questo preset? Non si può annullare.': 'Delete this preset? This cannot be undone.',
+  Esporta: 'Export',
+  'Esporta tutti': 'Export all',
+  'Esportato in {file}.': 'Exported to {file}.',
+  facoltativo: 'optional',
   File: 'Files',
-  'Eliminare questo snapshot? Non si può annullare.':
-    'Delete this snapshot? This cannot be undone.',
   Giochi: 'Games',
   'Il gioco è installato ma non ha ancora file di impostazioni: avvialo una volta e cambia un’opzione.':
     'The game is installed but has no settings files yet: start it once and change an option.',
-  'Impostazioni ripristinate: 1 file cambiato.': 'Settings restored: 1 file changed.',
-  'Impostazioni ripristinate: {n} file cambiati.': 'Settings restored: {n} files changed.',
+  'Importa preset': 'Import presets',
+  'Importati {n} preset per {game}.': 'Imported {n} presets for {game}.',
+  'Importato 1 preset per {game}.': 'Imported 1 preset for {game}.',
   'In esecuzione': 'Running',
+  'In uso': 'In use',
+  'La cartella scelta non esiste più. Rimuovi il gioco e aggiungilo di nuovo.':
+    'The chosen folder no longer exists. Remove the game and add it again.',
   Lingua: 'Language',
-  'Nessuno snapshot. Salva le impostazioni attuali per poterle ripristinare quando vuoi.':
-    'No snapshots yet. Save the current settings to restore them whenever you want.',
+  'Nessun preset. Salva le impostazioni attuali con un nome, poi passa da un preset all’altro con un clic.':
+    'No presets yet. Save the current settings with a name, then switch between presets with one click.',
+  'Nessuna cartella scelta': 'No folder chosen',
   'Niente da cambiare: le impostazioni sono già queste.':
     'Nothing to change: these are already the current settings.',
-  'Nome dello snapshot (facoltativo)': 'Snapshot name (optional)',
+  Nome: 'Name',
+  'Nome del preset': 'Preset name',
+  'Nome del preset, per esempio Competitivo': 'Preset name, for example Competitive',
   'Non trovato': 'Not found',
   'Non trovato su questo PC. Se il gioco è installato, le sue impostazioni sono in una cartella che JLoadout non conosce ancora.':
     'Not found on this PC. If the game is installed, its settings are in a folder JLoadout does not know yet.',
+  'Nuovo nome': 'New name',
+  'Per esempio Counter-Strike 2': 'For example Counter-Strike 2',
   Percorsi: 'Paths',
+  Preset: 'Presets',
+  'Preset applicato: {name}.': 'Preset applied: {name}.',
+  'Preset eliminato.': 'Preset deleted.',
+  'Preset salvato: {name}.': 'Preset saved: {name}.',
   'Prima del ripristino': 'Before restore',
+  'Prima di ogni applicazione JLoadout salva le impostazioni che stavi usando. Restano le ultime cinque.':
+    'Before every apply, JLoadout saves the settings you were using. The last five are kept.',
+  'Programma del gioco': 'Game program',
+  'Questi preset di {game} ci sono già.': 'These {game} presets are already here.',
+  'Rilascia per importare i preset': 'Drop to import the presets',
   Rilevato: 'Detected',
-  Ripristina: 'Restore',
-  'Ripristinare questo snapshot? Le impostazioni attuali vengono salvate prima.':
-    'Restore this snapshot? The current settings are saved first.',
-  'Salva le impostazioni': 'Save settings',
+  'Rimuovere {game} e i suoi preset? I file del gioco non vengono toccati.':
+    'Remove {game} and its presets? The game files are not touched.',
+  Rimuovi: 'Remove',
+  'Rimuovi gioco': 'Remove game',
+  Rinomina: 'Rename',
+  Salva: 'Save',
+  'Salva preset': 'Save preset',
   'Salvataggio…': 'Saving…',
-  'Senza nome': 'Untitled',
+  'Scegli cartella…': 'Choose folder…',
+  'Scegli la cartella dove il gioco salva le impostazioni. JLoadout copia i file che stanno direttamente in quella cartella, non le sottocartelle, e salta sempre i file che sembrano contenere dati di accesso.':
+    'Choose the folder where the game saves its settings. JLoadout copies the files directly in that folder, not its subfolders, and always skips files that look like they hold login data.',
+  'Scegli…': 'Choose…',
+  'Scelti da te': 'Chosen by you',
+  'Serve a non applicare un preset mentre il gioco è aperto.':
+    'Used to avoid applying a preset while the game is open.',
   Stato: 'Status',
-  'Snapshot eliminato.': 'Snapshot deleted.',
-  'Snapshot salvati': 'Saved snapshots',
-  'Snapshot salvato: {files}.': 'Snapshot saved: {files}.',
-  'Tutto in locale': 'Everything stays local',
-  'Ultimo snapshot': 'Latest snapshot',
+  'Tipi di file': 'File types',
+  'Tornate le impostazioni di prima.': 'Previous settings are back.',
+  'Tutti i file. Per limitarli: *.ini, *.cfg': 'All files. To limit them: *.ini, *.cfg',
+  'Ultimo preset': 'Latest preset',
   Verificati: 'Verified',
 
   // Backend messages (src/locales/runtime-keys.mjs)
@@ -70,6 +108,22 @@ const dictionary: Dictionary = {
     'Restore cancelled: {path} not written ({error}). The files are back as they were.',
   'Ripristino interrotto: {path} non scritto ({error}). Le impostazioni precedenti sono nello snapshot «Prima del ripristino».':
     'Restore stopped: {path} not written ({error}). The previous settings are in the “Before restore” snapshot.',
+  'Esportazione non riuscita: {error}': 'Export failed: {error}',
+  'Nome mancante': 'Name missing',
+  'Troppi file nella cartella di {game}: scegli la cartella delle sole impostazioni.':
+    'Too many files in the {game} folder: choose the folder that holds only the settings.',
+  'Cartella non valida: {path}': 'Invalid folder: {path}',
+  'Cartella non trovata: {path}': 'Folder not found: {path}',
+  'Processo non valido: {name}': 'Invalid program: {name}',
+  'Nome del gioco mancante': 'Game name missing',
+  'Esiste già un gioco con questo nome: {name}': 'A game with this name already exists: {name}',
+  'Gioco non salvato: {error}': 'Game not saved: {error}',
+  'Gioco non rimosso: {error}': 'Game not removed: {error}',
+  'Nessun preset da esportare': 'No presets to export',
+  "Il file non è un'esportazione di JLoadout.": 'The file is not a JLoadout export.',
+  "File troppo grande per un'importazione.": 'File too large to import.',
+  '{game} non è ancora su questo PC: aggiungilo scegliendo la sua cartella, poi importa di nuovo il file.':
+    '{game} is not on this PC yet: add it by choosing its folder, then import the file again.',
 };
 
 export default dictionary;

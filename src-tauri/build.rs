@@ -9,6 +9,15 @@ const COMMANDS: &[&str] = &[
     "snapshot_create",
     "snapshot_restore",
     "snapshot_delete",
+    "game_add",
+    "game_remove",
+    "pick_folder",
+    "pick_program",
+    "snapshot_rename",
+    "snapshot_undo",
+    "export_presets",
+    "import_pick",
+    "import_file",
 ];
 
 fn main() {
