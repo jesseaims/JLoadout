@@ -1,0 +1,19 @@
+{
+  "id": "rainbow-six-siege",
+  "name": "Rainbow Six Siege",
+  "verified": false,
+  "process": ["RainbowSix.exe", "RainbowSix_BE.exe", "RainbowSix_Vulkan.exe"],
+  "detect": [{ "root": "documents", "path": "My Games/Rainbow Six - Siege" }],
+  "files": [
+    {
+      "root": "documents",
+      "path": "My Games/Rainbow Six - Siege/{account}",
+      "include": ["GameSettings.ini"]
+    }
+  ],
+  "exclude": ["*.log"],
+  "notes": {
+    "it": "Sensibilità, grafica, audio e tasti (GameSettings.ini). Una cartella per ogni account Ubisoft del PC.",
+    "en": "Sensitivity, graphics, audio and keybinds (GameSettings.ini). One folder for each Ubisoft account on the PC."
+  }
+}

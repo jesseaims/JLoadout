@@ -1,5 +1,11 @@
 # Definizioni dei giochi
 
-Un file `<id>.json` per ogni gioco supportato: dove sono le impostazioni, quali file salvare e quali escludere. Il formato è descritto in [docs/PLAN.md](../docs/PLAN.md#4-architettura).
+Un file `<id>.json` per ogni gioco supportato: dove sono le impostazioni, quali file salvare e quali escludere. Il formato e le regole sono descritti in [docs/PLAN.md](../docs/PLAN.md#4-architettura) e controllati da `npm run test:games`.
 
-Ancora vuota: le prime definizioni arriveranno con la tappa M1, dopo aver verificato i percorsi su un PC reale.
+| File | Gioco | Stato |
+|---|---|---|
+| `fortnite.json` | Fortnite | Da verificare |
+| `minecraft-java.json` | Minecraft Java Edition | Da verificare |
+| `rainbow-six-siege.json` | Rainbow Six Siege | Da verificare |
+
+Un gioco diventa supportato (`"verified": true`) solo dopo il collaudo dei percorsi su un PC reale, con l'autorizzazione dell'utente.
