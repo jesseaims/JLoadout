@@ -10,10 +10,32 @@ type Confirm = { id: string; action: 'restore' | 'delete' };
 
 const fileCount = (n: number) => (n === 1 ? t('1 file') : t('{n} file', { n }));
 const snapshotCount = (n: number) => (n === 1 ? t('1 snapshot') : t('{n} snapshot', { n }));
+const savedLine = (n: number) =>
+  n === 0
+    ? t('Nessuno snapshot salvato.')
+    : n === 1
+      ? t('1 snapshot salvato.')
+      : t('{n} snapshot salvati.', { n });
 
 function formatDate(ms: number) {
   return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
     new Date(ms),
+  );
+}
+
+// Line icons drawn on a 16px grid, stroked with the current text colour.
+const ICONS = {
+  arrow: 'M3 8h10M9 4l4 4-4 4',
+  restore: 'M3 3v4h4M3.5 7A5 5 0 1 1 4 10.5',
+  folder: 'M2 4.5h4l1.5 1.5H14v6.5H2z',
+  check: 'M3 8.5l3 3 7-7',
+};
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg className="icon" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={ICONS[name]} />
+    </svg>
   );
 }
 
@@ -114,10 +136,14 @@ export default function App() {
   return (
     <div className="shell">
       <aside className="rail">
-        <div className="wordmark" aria-label="JLoadout">
-          <span>J</span>Loadout
+        <div className="brand" aria-label="JLoadout">
+          JLoadout<span className="period">.</span>
         </div>
-        <nav className="games" aria-label={t('Giochi')}>
+        <nav className="games" aria-labelledby="games-label">
+          <p id="games-label" className="eyebrow">
+            <span aria-hidden="true" />
+            {t('Giochi')}
+          </p>
           {games?.map((g) => (
             <button
               key={g.id}
@@ -126,12 +152,12 @@ export default function App() {
               aria-current={g.id === selected ? 'true' : undefined}
               onClick={() => setSelected(g.id)}
             >
-              <span
-                className={`dot${g.running ? ' live' : g.detected ? ' on' : ''}`}
-                aria-hidden="true"
-              />
               <span className="game-name">{g.name}</span>
-              <span className="game-meta">
+              <span className={`game-meta${g.running ? ' live' : ''}`}>
+                <span
+                  className={`dot${g.running ? ' live' : g.detected ? ' on' : ''}`}
+                  aria-hidden="true"
+                />
                 {g.running
                   ? t('In esecuzione')
                   : g.detected
@@ -141,25 +167,31 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <label className="language">
-          <span>{t('Lingua')}</span>
-          <select
-            value={getLanguage()}
-            onChange={(e) => {
-              if (isLang(e.target.value)) void setLanguage(e.target.value).catch(() => {});
-            }}
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="rail-foot">
+          <span className="pill">
+            <span className="dot live-static" aria-hidden="true" />
+            {t('Tutto in locale')}
+          </span>
+          <label className="language">
+            <span>{t('Lingua')}</span>
+            <select
+              value={getLanguage()}
+              onChange={(e) => {
+                if (isLang(e.target.value)) void setLanguage(e.target.value).catch(() => {});
+              }}
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </aside>
 
       <main className="stage">
-        {loadError && <p className="banner">{loadError}</p>}
+        {loadError && <p className="note error">{loadError}</p>}
         {game && (
           <GamePanel
             key={game.id}
@@ -178,7 +210,12 @@ export default function App() {
       </main>
 
       <div className="toast-region" aria-live="polite">
-        {toast && <div className={`toast ${toast.tone}`}>{toast.text}</div>}
+        {toast && (
+          <div className={`toast ${toast.tone}`}>
+            {toast.tone === 'ok' && <Icon name="check" />}
+            {toast.text}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -197,6 +234,42 @@ interface PanelProps {
   onDelete: (id: string) => void;
 }
 
+// Decorative: the same facts are given in text by the panel.
+function Plate({ game, last }: { game: GameView; last: Snapshot | undefined }) {
+  return (
+    <div className={`plate-stage${game.running ? ' running' : ''}`} aria-hidden="true">
+      <span className="plate-tag mono">{game.id} / jloadout</span>
+      <div className="plate">
+        <div className="plate-face">
+          <span className="screw" />
+          <span className="screw" />
+          <span className="ring">
+            <Icon name="restore" />
+          </span>
+          <span className="monogram">
+            J <i>/</i> L
+          </span>
+          <span className="plate-label mono">{fileCount(game.files)}</span>
+        </div>
+      </div>
+      <div className="float float-hash">
+        <span className="dot red" />
+        <div>
+          <b>SHA-256</b>
+          <span className="mono">{t('Contenuti verificati')}</span>
+        </div>
+      </div>
+      <div className="float float-last">
+        <Icon name="folder" />
+        <div>
+          <b>{last ? formatDate(last.created) : '—'}</b>
+          <span className="mono">{t('Ultimo snapshot')}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function GamePanel(props: PanelProps) {
   const { game, snapshots, busy, confirm } = props;
   const notes = game.notes[getLanguage()];
@@ -204,31 +277,30 @@ function GamePanel(props: PanelProps) {
 
   return (
     <section className="panel" aria-labelledby="game-title">
-      <header className="panel-head">
-        <h1 id="game-title" className="title">
-          {game.name}
-        </h1>
-        <div className="chips">
-          {game.running && <span className="chip live">{t('In esecuzione')}</span>}
-          {!game.detected && <span className="chip">{t('Non trovato su questo PC')}</span>}
-          {game.detected && <span className="chip">{fileCount(game.files)}</span>}
-          {!game.verified && (
-            <span className="chip warn" title={t('Percorsi non ancora collaudati su un PC reale.')}>
-              {t('Da verificare')}
-            </span>
-          )}
+      <div className="hero">
+        <div className="hero-copy">
+          <p className="eyebrow">
+            <span aria-hidden="true" />
+            {game.detected ? t('Rilevato') : t('Non trovato su questo PC')}
+          </p>
+          <h1 id="game-title" className="title">
+            {game.name}
+            <span className="period">.</span>
+            <span className="title-sub">{savedLine(snapshots.length)}</span>
+          </h1>
+          <p className="lead">{notes}</p>
         </div>
-        <p className="notes">{notes}</p>
-      </header>
+        <Plate game={game} last={snapshots[0]} />
+      </div>
 
       {!game.detected ? (
-        <p className="empty">
+        <p className="note">
           {t(
             'Non trovato su questo PC. Se il gioco è installato, le sue impostazioni sono in una cartella che JLoadout non conosce ancora.',
           )}
         </p>
       ) : game.files === 0 ? (
-        <p className="empty">
+        <p className="note">
           {t(
             'Il gioco è installato ma non ha ancora file di impostazioni: avvialo una volta e cambia un’opzione.',
           )}
@@ -250,11 +322,35 @@ function GamePanel(props: PanelProps) {
           />
           <button type="submit" className="primary" disabled={!canSave}>
             {busy === 'save' ? t('Salvataggio…') : t('Salva le impostazioni')}
+            <Icon name="arrow" />
           </button>
         </form>
       )}
 
-      <h2 className="section">{t('Snapshot salvati')}</h2>
+      <ul className="status">
+        {game.running && (
+          <li className="live">
+            <span className="dot live" aria-hidden="true" />
+            {t('In esecuzione')}
+          </li>
+        )}
+        {game.detected && <li>{fileCount(game.files)}</li>}
+        {game.verified ? (
+          <li>{t('Verificato')}</li>
+        ) : (
+          <li className="warn" title={t('Percorsi non ancora collaudati su un PC reale.')}>
+            {t('Da verificare')}
+          </li>
+        )}
+      </ul>
+
+      <div className="section-head">
+        <p className="eyebrow">
+          <span aria-hidden="true" />
+          {t('Cronologia')}
+        </p>
+        <h2>{t('Snapshot salvati')}</h2>
+      </div>
       {snapshots.length === 0 ? (
         <p className="empty">
           {t(
@@ -270,22 +366,24 @@ function GamePanel(props: PanelProps) {
                 <span className="node" aria-hidden="true" />
                 <div className="snap-body">
                   <div className="snap-head">
+                    <span className="snap-name">{snap.name ?? t('Senza nome')}</span>
+                    {snap.kind === 'before_restore' && (
+                      <span className="tag">{t('Prima del ripristino')}</span>
+                    )}
+                  </div>
+                  <div className="snap-meta">
                     <time dateTime={new Date(snap.created).toISOString()}>
                       {formatDate(snap.created)}
                     </time>
-                    <span className="snap-name">{snap.name ?? t('Senza nome')}</span>
-                    {snap.kind === 'before_restore' && (
-                      <span className="chip">{t('Prima del ripristino')}</span>
-                    )}
+                    <details>
+                      <summary>{fileCount(snap.files.length)}</summary>
+                      <ul className="paths">
+                        {snap.files.map((f) => (
+                          <li key={`${f.root}/${f.path}`}>{f.path}</li>
+                        ))}
+                      </ul>
+                    </details>
                   </div>
-                  <details>
-                    <summary>{fileCount(snap.files.length)}</summary>
-                    <ul className="paths">
-                      {snap.files.map((f) => (
-                        <li key={`${f.root}/${f.path}`}>{f.path}</li>
-                      ))}
-                    </ul>
-                  </details>
                   {asking && (
                     <p className="ask">
                       {asking === 'restore'
@@ -301,7 +399,7 @@ function GamePanel(props: PanelProps) {
                     <>
                       <button
                         type="button"
-                        className={asking === 'delete' ? 'danger' : 'strong'}
+                        className="primary"
                         disabled={!!busy}
                         onClick={() =>
                           asking === 'restore' ? props.onRestore(snap.id) : props.onDelete(snap.id)
@@ -325,6 +423,7 @@ function GamePanel(props: PanelProps) {
                         }
                         onClick={() => props.setConfirm({ id: snap.id, action: 'restore' })}
                       >
+                        <Icon name="restore" />
                         {t('Ripristina')}
                       </button>
                       <button

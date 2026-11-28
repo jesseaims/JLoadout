@@ -7,7 +7,11 @@ const dictionary: Dictionary = {
   '{n} file': '{n} files',
   '1 snapshot': '1 snapshot',
   '{n} snapshot': '{n} snapshots',
+  '1 snapshot salvato.': '1 snapshot saved.',
+  '{n} snapshot salvati.': '{n} snapshots saved.',
   Annulla: 'Cancel',
+  'Contenuti verificati': 'Verified contents',
+  Cronologia: 'History',
   'Chiudi {game} per ripristinare.': 'Close {game} to restore.',
   'Da verificare': 'To be verified',
   Elimina: 'Delete',
@@ -22,6 +26,7 @@ const dictionary: Dictionary = {
   Lingua: 'Language',
   'Nessuno snapshot. Salva le impostazioni attuali per poterle ripristinare quando vuoi.':
     'No snapshots yet. Save the current settings to restore them whenever you want.',
+  'Nessuno snapshot salvato.': 'No snapshots saved.',
   'Niente da cambiare: le impostazioni sono già queste.':
     'Nothing to change: these are already the current settings.',
   'Nome dello snapshot (facoltativo)': 'Snapshot name (optional)',
@@ -31,6 +36,7 @@ const dictionary: Dictionary = {
     'Not found on this PC. If the game is installed, its settings are in a folder JLoadout does not know yet.',
   'Percorsi non ancora collaudati su un PC reale.': 'Paths not yet tested on a real PC.',
   'Prima del ripristino': 'Before restore',
+  Rilevato: 'Detected',
   Ripristina: 'Restore',
   'Ripristinare questo snapshot? Le impostazioni attuali vengono salvate prima.':
     'Restore this snapshot? The current settings are saved first.',
@@ -40,6 +46,9 @@ const dictionary: Dictionary = {
   'Snapshot eliminato.': 'Snapshot deleted.',
   'Snapshot salvati': 'Saved snapshots',
   'Snapshot salvato: {files}.': 'Snapshot saved: {files}.',
+  'Tutto in locale': 'Everything stays local',
+  'Ultimo snapshot': 'Latest snapshot',
+  Verificato: 'Verified',
 
   // Backend messages (src/locales/runtime-keys.mjs)
   'Cartella dei dati non trovata (LOCALAPPDATA)': 'Data folder not found (LOCALAPPDATA)',

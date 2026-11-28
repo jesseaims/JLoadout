@@ -130,9 +130,10 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 - Nessun contatto con i server dei giochi e nessuna lettura della memoria dei processi: solo il nome dei processi in esecuzione.
 
 ### Interfaccia
-Minimal, reattiva, metallica, futuristica e leggera (richiesta del 28 novembre 2026):
-- grafite e acciaio, un solo accento in titanio anodizzato (bronzo, viola, blu) sul pulsante «Salva» e sul gioco selezionato;
-- font già presenti in Windows (Bahnschrift per titoli, numeri e comandi; Segoe UI Variable per il testo), nessuna libreria grafica;
+Minimal, reattiva, futuristica e tech, con lo stile del sito jessearchive.it (richiesta del 28 novembre 2026, che sostituisce la prima versione «grafite e titanio»):
+- stessi colori del sito: fondo quasi nero, superfici grafite, bordi sottili, un solo accento rosso sul pulsante principale, sul gioco selezionato e sullo snapshot più recente;
+- stessi font del sito, inclusi nell'app con `@fontsource` (nessun download): Manrope per titoli e testo, IBM Plex Mono per etichette e dati tecnici;
+- titolo grande a due toni (nome del gioco e numero di snapshot), etichette mono con il quadratino rosso, una piastra 3D illuminata come elemento decorativo, nascosta sotto i 1080 px;
 - stato dei giochi aggiornato ogni 4 secondi mentre la finestra è visibile (installato, in esecuzione, file trovati);
 - cronologia degli snapshot come timeline; conferme di ripristino ed eliminazione nella riga, senza finestre;
 - sotto i 760 px di larghezza l'elenco dei giochi passa in alto; animazioni disattivate con «riduci movimento».
