@@ -162,6 +162,7 @@ Minimal prima di tutto, con un tocco metallico e tecnico (richieste del 28 novem
 - nero, superfici scure con un leggero riflesso in alto, linee sottili per separare; niente texture, griglie o angoli tagliati;
 - un solo colore di segnale, il verde clorofilla (`#4fe01b`): azione principale, gioco selezionato, stato «in esecuzione», preset «In uso»; giallo per «Da verificare», rosso solo per confermare un'eliminazione;
 - solo font di Windows, nessun download: Segoe UI Variable per il testo e i titoli, Cascadia Mono per date e percorsi;
+- logo scelto dall'utente (`logo.jpg` nella radice del progetto), ritagliato quadrato: icona del programma (`src-tauri/icon.ico`, da 16 a 256 px) e immagine accanto al nome in alto a sinistra (`src/assets/logo.png`);
 - sotto il titolo, quattro dati in fila (stato, file, percorsi, ultimo preset); per ogni preset «Applica», «Rinomina» (nella riga), «Esporta» ed «Elimina» (con conferma nella riga), attenuati finché la riga non è puntata; le copie automatiche sono raccolte e chiuse sotto i preset;
 - sotto la descrizione di ogni gioco, la cartella dove JLoadout ha trovato le impostazioni su questo PC (la più interna che le contiene tutte, per esempio quella con le cartelle degli account), con «Apri cartella» che la mostra in Esplora file; il percorso si calcola nel backend, mai preso dall'interfaccia;
 - stato dei giochi e «In uso» aggiornati ogni 4 secondi mentre la finestra è visibile;

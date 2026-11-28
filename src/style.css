@@ -108,6 +108,19 @@ select {
   letter-spacing: -0.01em;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--line-hi);
+}
+
 .brand-mark {
   color: var(--green);
 }

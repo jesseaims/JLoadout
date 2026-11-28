@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { api, type Candidate, type GameView, type Imported, type Snapshot } from './api';
 import AddGame from './AddGame';
+import logo from './assets/logo.png';
 import GamePanel from './GamePanel';
 import { LANGUAGES, getLanguage, isLang, setLanguage, t, translateMessage } from './i18n';
 import { Icon, presetCount } from './ui';
@@ -253,7 +254,10 @@ export default function App() {
     <div className="shell">
       <aside className="rail">
         <div className="brand" aria-label="JLoadout">
-          <span className="brand-mark">J</span>Loadout
+          <img className="brand-logo" src={logo} alt="" width={28} height={28} />
+          <span>
+            <span className="brand-mark">J</span>Loadout
+          </span>
         </div>
         <nav className="games" aria-labelledby="games-label">
           <p id="games-label" className="eyebrow">
