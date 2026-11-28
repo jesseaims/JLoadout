@@ -130,8 +130,7 @@ export default function App() {
     <div className="shell">
       <aside className="rail">
         <div className="brand" aria-label="JLoadout">
-          <span className="brand-mark cut">J</span>
-          Loadout
+          <span className="brand-mark">J</span>Loadout
         </div>
         <nav className="games" aria-labelledby="games-label">
           <p id="games-label" className="eyebrow">
@@ -228,42 +227,9 @@ interface PanelProps {
   onDelete: (id: string) => void;
 }
 
-const SEGMENTS = 12;
-
-// Segmented gauge: one lit segment per saved snapshot (up to twelve). It is
-// decorative; the count is also given in text by the panel.
-function Gauge({ count, running }: { count: number; running: boolean }) {
-  const r = 78;
-  const arc = (2 * Math.PI * r) / SEGMENTS;
-  return (
-    <div className={`gauge${running ? ' running' : ''}`} aria-hidden="true">
-      <svg viewBox="0 0 200 200">
-        <circle className="gauge-ticks" cx="100" cy="100" r="94" />
-        {Array.from({ length: SEGMENTS }, (_, i) => (
-          <circle
-            key={i}
-            className={`gauge-seg${i < count ? ' lit' : ''}`}
-            cx="100"
-            cy="100"
-            r={r}
-            strokeDasharray={`${arc - 5} ${2 * Math.PI * r}`}
-            transform={`rotate(${(360 / SEGMENTS) * i - 90} 100 100)`}
-            style={{ animationDelay: `${i * 35}ms` }}
-          />
-        ))}
-        <circle className="gauge-core" cx="100" cy="100" r="60" />
-      </svg>
-      <div className="gauge-read">
-        <b>{String(count).padStart(2, '0')}</b>
-        <span>snapshot</span>
-      </div>
-    </div>
-  );
-}
-
 function Readout({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
-    <div className={`readout cut${tone ? ` ${tone}` : ''}`}>
+    <div className={`readout${tone ? ` ${tone}` : ''}`}>
       <span className="readout-label">{label}</span>
       <span className="readout-value">{value}</span>
     </div>
@@ -279,16 +245,11 @@ function GamePanel(props: PanelProps) {
     <section className="panel" aria-labelledby="game-title">
       <div className="hero">
         <div className="hero-copy">
-          <p className="eyebrow">
-            <span aria-hidden="true" />
-            {game.id}
-          </p>
           <h1 id="game-title" className="title">
             {game.name}
           </h1>
           <p className="lead">{notes}</p>
         </div>
-        <Gauge count={snapshots.length} running={game.running} />
       </div>
 
       <div className="readouts">
@@ -331,7 +292,7 @@ function GamePanel(props: PanelProps) {
             if (canSave) props.onSave();
           }}
         >
-          <span className="field cut">
+          <span className="field">
             <input
               value={props.name}
               maxLength={80}
@@ -340,7 +301,7 @@ function GamePanel(props: PanelProps) {
               aria-label={t('Nome dello snapshot (facoltativo)')}
             />
           </span>
-          <button type="submit" className="primary cut" disabled={!canSave}>
+          <button type="submit" className="primary" disabled={!canSave}>
             {busy === 'save' ? t('Salvataggio…') : t('Salva le impostazioni')}
             <Icon name="arrow" />
           </button>
@@ -399,7 +360,7 @@ function GamePanel(props: PanelProps) {
                     <>
                       <button
                         type="button"
-                        className={`cut ${asking === 'delete' ? 'danger' : 'primary'}`}
+                        className={asking === 'delete' ? 'danger' : 'primary'}
                         disabled={!!busy}
                         onClick={() =>
                           asking === 'restore' ? props.onRestore(snap.id) : props.onDelete(snap.id)

@@ -130,11 +130,11 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 - Nessun contatto con i server dei giochi e nessuna lettura della memoria dei processi: solo il nome dei processi in esecuzione.
 
 ### Interfaccia
-Minimal, reattiva, metallica, futuristica e funzionale (richieste del 28 novembre 2026). Lo stile del sito jessearchive.it è il riferimento per il tipo di stile, non un modello da copiare:
-- nero e metallo spazzolato con angoli smussati a 45°, una griglia tecnica appena visibile sullo sfondo;
-- un solo colore di segnale, il verde clorofilla (`#4fe01b`): azione principale, gioco selezionato, stato «in esecuzione», snapshot più recente; giallo per «Da verificare», rosso solo per eliminare;
-- font inclusi nell'app con `@fontsource` (nessun download): Chakra Petch per titoli e comandi, JetBrains Mono per i dati; Segoe UI Variable di Windows per il testo;
-- titolo del gioco con riflesso metallico, indicatore circolare a 12 segmenti (uno acceso per snapshot) nascosto sotto i 1000 px, riquadri di lettura per stato, file, percorsi e ultimo snapshot;
+Minimal prima di tutto, con un tocco metallico e tecnico (richieste del 28 novembre 2026: lo stile di jessearchive.it come riferimento generale, non da copiare; uno stile da HUD è risultato troppo futuristico):
+- nero, superfici scure con un leggero riflesso in alto, linee sottili per separare; niente texture, griglie o angoli tagliati;
+- un solo colore di segnale, il verde clorofilla (`#4fe01b`): azione principale, gioco selezionato, stato «in esecuzione», snapshot più recente; giallo per «Da verificare», rosso solo per confermare un'eliminazione;
+- solo font di Windows, nessun download: Segoe UI Variable per il testo e i titoli, Cascadia Mono per date e percorsi;
+- sotto il titolo, quattro dati in fila (stato, file, percorsi, ultimo snapshot); i pulsanti di ogni snapshot restano attenuati finché la riga non è puntata;
 - stato dei giochi aggiornato ogni 4 secondi mentre la finestra è visibile (installato, in esecuzione, file trovati);
 - cronologia degli snapshot come timeline; conferme di ripristino ed eliminazione nella riga, senza finestre;
 - sotto i 760 px di larghezza l'elenco dei giochi passa in alto; animazioni disattivate con «riduci movimento».
