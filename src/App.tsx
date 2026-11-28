@@ -7,7 +7,7 @@ export default function App() {
     <div className="app">
       <header className="top">
         <div>
-          <h1>Loadout</h1>
+          <h1>JLoadout</h1>
           <p className="subtitle">{t('Salva e ripristina le impostazioni dei tuoi giochi.')}</p>
         </div>
         <label className="language">

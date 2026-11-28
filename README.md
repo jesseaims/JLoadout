@@ -1,4 +1,4 @@
-# Loadout
+# JLoadout
 
 App desktop per Windows che salva e ripristina le impostazioni dei giochi (sensibilità, mirino, keybind, grafica, autoexec): tutto in locale, senza account.
 
@@ -20,6 +20,6 @@ npm run test:i18n          # traduzioni complete
 npm run test:games         # definizioni dei giochi
 ```
 
-`LOADOUT_DATA` sposta la cartella dei dati (predefinita `%LOCALAPPDATA%\Loadout`), per test e demo.
+`JLOADOUT_DATA` sposta la cartella dei dati (predefinita `%LOCALAPPDATA%\JLoadout`), per test e demo.
 
 Licenza: [GPL-3.0-or-later](LICENSE).

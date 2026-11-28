@@ -1,4 +1,4 @@
-# Piano di sviluppo — Loadout
+# Piano di sviluppo — JLoadout
 
 Documento di partenza, 28 novembre 2026. Le informazioni non ancora provate su un PC reale sono segnate **Da verificare**.
 
@@ -27,7 +27,7 @@ Principi, gli stessi di Jesse's Archive:
   - prima salva automaticamente lo stato attuale (snapshot «prima del ripristino»);
   - scrittura atomica file per file, con annullamento se un file fallisce.
 - **Confronto** tra due snapshot o con lo stato attuale: elenco dei file cambiati e differenze riga per riga per i file di testo (`.cfg`, `.ini`, `.txt`, `.json`).
-- **Esporta/importa** uno snapshot come file unico (`.loadout`, zip con manifest) per un altro PC o un amico.
+- **Esporta/importa** uno snapshot come file unico (`.jloadout`, zip con manifest) per un altro PC o un amico.
 - Interfaccia in **italiano e inglese**, poi le altre lingue come in Jesse's Archive.
 
 ### Dopo l'MVP
@@ -100,7 +100,7 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 - Il test `tests/games.test.mjs` verifica tutte le definizioni con queste regole (campi, radici, percorsi, esclusi, nessun file noto per contenere credenziali, note in ogni lingua).
 
 ### Archivio degli snapshot
-- In `%LOCALAPPDATA%\Loadout\snapshots\`, sovrascrivibile con la variabile `LOADOUT_DATA` per test e demo.
+- In `%LOCALAPPDATA%\JLoadout\snapshots\`, sovrascrivibile con la variabile `JLOADOUT_DATA` per test e demo.
 - File salvati per hash SHA-256 (un file uguale in più snapshot occupa spazio una volta sola) più un manifest JSON per snapshot: gioco, account, data, tipo (manuale, automatico, prima del ripristino), nome, nota, elenco file con hash e dimensioni.
 - Scritture atomiche: file temporaneo e poi rinomina, come in Jesse's Archive.
 
@@ -114,7 +114,7 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 ## 5. Sicurezza e privacy
 - L'app legge solo i percorsi delle definizioni; gli **esclusi** sono espliciti nella definizione e coprono i file noti per contenere token o sessioni (per esempio `loginusers.vdf`, `config.vdf` di Steam, file dei client Riot ed Epic).
 - Niente cifratura degli snapshot nella prima versione: le impostazioni non sono segrete. Un file esportato mostra prima l'elenco dei file contenuti.
-- Un `.loadout` importato è un input non fidato: dimensione massima, nessun percorso fuori dalla radice, solo giochi conosciuti, anteprima prima del ripristino.
+- Un `.jloadout` importato è un input non fidato: dimensione massima, nessun percorso fuori dalla radice, solo giochi conosciuti, anteprima prima del ripristino.
 - Nessun contatto con i server dei giochi e nessuna lettura della memoria dei processi: solo il nome dei processi in esecuzione.
 
 ## 6. Test
@@ -136,6 +136,6 @@ Stessa base di Jesse's Archive, per riusare esperienza e codice:
 | M4 · Comodità | Snapshot alla chiusura del gioco, profili, cartella cloud, altri giochi | Versioni successive |
 
 ## 8. Da decidere
-- **Logo** (il nome è Loadout, deciso il 28 novembre 2026).
+- **Logo** (il nome è JLoadout, deciso il 28 novembre 2026).
 - Repository GitHub pubblico da subito o alla prima versione.
-- Pagina sul sito attuale (`jessearchive.it/loadout/`) o sito separato.
+- Pagina sul sito attuale (`jessearchive.it/jloadout/`) o sito separato.

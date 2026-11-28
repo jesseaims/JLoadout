@@ -1,4 +1,4 @@
-# Loadout — guida per Claude Code
+# JLoadout — guida per Claude Code
 
 Leggere [AGENTS.md](AGENTS.md), che si applica integralmente, e il piano in [docs/PLAN.md](docs/PLAN.md).
 
